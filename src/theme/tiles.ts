@@ -17,10 +17,10 @@ export interface TileMaterial {
 }
 
 const PALETTE: Record<number, TileMaterial> = {
-  2: { top: '#23334D', bottom: '#19263D', number: '#E4ECFA', edge: 0.14, tier: 'satin', glow: '#5A7AA8' },
-  4: { top: '#2B4660', bottom: '#20374E', number: '#E6F4FD', edge: 0.15, tier: 'satin', glow: '#6A9CC4' },
-  8: { top: '#286364', bottom: '#1C494E', number: '#E1FFF6', edge: 0.16, tier: 'satin', glow: '#4FB3A7' },
-  16: { top: '#2B806E', bottom: '#22665B', number: '#F0FFF8', edge: 0.18, tier: 'satin', glow: '#35D8AC' },
+  2: { top: '#5565AD', bottom: '#45549A', number: '#FFFFFF', edge: 0.14, tier: 'satin', glow: '#5A7AA8' },
+  4: { top: '#3A73B0', bottom: '#2E6098', number: '#FFFFFF', edge: 0.15, tier: 'satin', glow: '#6A9CC4' },
+  8: { top: '#2A8079', bottom: '#216A64', number: '#FFFFFF', edge: 0.16, tier: 'satin', glow: '#4FB3A7' },
+  16: { top: '#227E58', bottom: '#1A6A49', number: '#FFFFFF', edge: 0.18, tier: 'satin', glow: '#35D8AC' },
   32: { top: '#71D8B9', bottom: '#4BB89D', number: '#102E2A', edge: 0.3, tier: 'clear', glow: '#91F4DA' },
   64: { top: '#93E1EB', bottom: '#63BDCE', number: '#123039', edge: 0.32, tier: 'clear', glow: '#78D9F5' },
   128: { top: '#A2C4F5', bottom: '#7D9DD6', number: '#182942', edge: 0.34, tier: 'clear', glow: '#A5B8FF' },

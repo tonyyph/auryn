@@ -13,7 +13,7 @@ import { TurnController } from '../../presentation/turnController';
 import { useAppStore, type BoardTransition } from '../../state/appStore';
 import { useReduceMotion } from '../../state/environment';
 import { announce, watchScreenReader } from '../../state/screenReader';
-import { slab, alpha, cellOffset, colors, duration, easing, radius, tileMaterial, type GameLayout } from '../../theme';
+import { alpha, cellOffset, colors, duration, easing, OUTLINE, radius, tileMaterial, type GameLayout } from '../../theme';
 import { AnimatedTile } from './AnimatedTile';
 import { MergeFx } from './MergeFx';
 import { directionFromPan } from './swipe';
@@ -245,7 +245,7 @@ export const GameBoard = forwardRef<GameBoardHandle, Props>(function GameBoard({
           onAccessibilityAction={onAction}
           accessibilityLanguage={language}
         >
-          <LinearGradient colors={[colors.surface.boardTop, colors.surface.boardBottom]} start={{ x: 0.1, y: 0 }} end={{ x: 0.9, y: 1 }} style={[StyleSheet.absoluteFill, { borderRadius: radius.board }]} />
+          <LinearGradient colors={[colors.panel.top, colors.panel.bottom]} start={{ x: 0.5, y: 0 }} end={{ x: 0.5, y: 1 }} style={[StyleSheet.absoluteFill, { borderRadius: radius.board - 3 }]} />
           <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.shellBorder]} />
           <LinearGradient
             pointerEvents="none"
@@ -269,28 +269,15 @@ export const GameBoard = forwardRef<GameBoardHandle, Props>(function GameBoard({
           <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.flash, { borderColor: flashColor, boxShadow: `0 0 28px ${alpha(flashColor, 0.75)}, inset 0 0 26px ${alpha(flashColor, 0.35)}` }, flashStyle]} />
         </View>
       </GestureDetector>
-      <Brackets />
     </View>
   );
 });
-
-/** HUD corner brackets just outside the shell: the play field, framed like a viewfinder. */
-function Brackets() {
-  return (
-    <View pointerEvents="none" style={styles.brackets}>
-      <View style={[styles.bracket, styles.tl]} />
-      <View style={[styles.bracket, styles.tr]} />
-      <View style={[styles.bracket, styles.bl]} />
-      <View style={[styles.bracket, styles.br]} />
-    </View>
-  );
-}
 
 function EmptyCell({ x, y, side }: { x: number; y: number; side: number }) {
   const r = Math.min(radius.cell, side * 0.2);
   return (
     <View style={[styles.cell, { left: x, top: y, width: side, height: side, borderRadius: r }]}>
-      <LinearGradient colors={[colors.surface.cellTop, colors.surface.cellBottom]} style={[StyleSheet.absoluteFill, { borderRadius: r }]} />
+      <LinearGradient colors={['#151A4E', '#1F2766']} style={[StyleSheet.absoluteFill, { borderRadius: r }]} />
     </View>
   );
 }
@@ -342,31 +329,29 @@ const styles = StyleSheet.create({
   glow: { position: 'absolute' },
   flash: { borderRadius: radius.board, borderWidth: 2 },
   // Aurora targets: every tile outlined in light, waiting to be picked.
+  // The board is a game tray: outlined, a blue-violet frame on a thick slab.
   shell: {
     borderRadius: radius.board,
-    boxShadow: `${slab(4, 'rgba(3, 6, 14, 0.85)')}, 0 24px 60px ${alpha(colors.shadow, 0.6)}, 0 8px 12px ${alpha(colors.shadow, 0.4)}`,
+    borderWidth: 3,
+    borderColor: OUTLINE,
+    backgroundColor: colors.panel.bottom,
+    boxShadow: `0 8px 0 0 ${OUTLINE}, 0 24px 50px rgba(5, 4, 30, 0.5)`,
   },
   shellBorder: {
-    borderRadius: radius.board,
-    borderWidth: 1,
-    borderColor: colors.border.subtle,
-    borderTopColor: colors.border.default,
+    borderRadius: radius.board - 3,
+    borderWidth: 2,
+    borderColor: colors.panel.rim,
+    borderBottomColor: 'rgba(0,0,0,0.2)',
   },
-  brackets: { position: 'absolute', left: -9, top: -9, right: -9, bottom: -9 },
-  bracket: { position: 'absolute', width: 26, height: 26, borderColor: alpha(colors.aurora.mint, 0.55) },
-  tl: { left: 0, top: 0, borderLeftWidth: 2.5, borderTopWidth: 2.5, borderTopLeftRadius: radius.board + 8 },
-  tr: { right: 0, top: 0, borderRightWidth: 2.5, borderTopWidth: 2.5, borderTopRightRadius: radius.board + 8 },
-  bl: { left: 0, bottom: 0, borderLeftWidth: 2.5, borderBottomWidth: 2.5, borderBottomLeftRadius: radius.board + 8 },
-  br: { right: 0, bottom: 0, borderRightWidth: 2.5, borderBottomWidth: 2.5, borderBottomRightRadius: radius.board + 8 },
   shellEdge: { position: 'absolute', top: 0, left: radius.board, right: radius.board, height: 1 },
   // Sockets: recessed, so the shadowed lip is on top and the light catches the bottom.
   cell: {
     position: 'absolute',
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(0,0,0,0.25)',
-    borderTopWidth: 2.5,
-    borderTopColor: 'rgba(0,0,0,0.38)',
-    borderBottomColor: 'rgba(196,220,255,0.07)',
+    borderWidth: 2,
+    borderColor: 'rgba(11,15,46,0.55)',
+    borderTopWidth: 4,
+    borderTopColor: 'rgba(11,15,46,0.85)',
+    borderBottomColor: 'rgba(255,255,255,0.12)',
     overflow: 'hidden',
   },
 });

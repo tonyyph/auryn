@@ -86,7 +86,7 @@ export function AuroraBackground({ calm = false }: { calm?: boolean }) {
 
   return (
     <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.root]}>
-      <LinearGradient colors={['#0C1630', colors.background.deep, colors.background.base]} locations={[0, 0.45, 1]} style={StyleSheet.absoluteFill} />
+      <LinearGradient colors={['#3B2394', '#24307F', '#141C52']} locations={[0, 0.5, 1]} style={StyleSheet.absoluteFill} />
       <Animated.View style={[styles.layer, frame, primary]}>
         <Image source={PRIMARY} style={styles.fill} resizeMode="stretch" />
       </Animated.View>

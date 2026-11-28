@@ -1,6 +1,6 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ConfirmDialog, DailyResultModal, HowToPlaySheet } from '../components/dialogs';
@@ -8,23 +8,24 @@ import { homeIntro } from '../components/home/intro';
 import { MergeHero } from '../components/home/MergeHero';
 import { Icon, type IconName } from '../components/Icon';
 import { MissionsSheet, useMissionCount } from '../components/missions';
-import { Key, TextButton } from '../components/primitives';
+import { Badge, dropText, Key, KeyLabel, Ribbon, Sticker, STROKE, Surface, TextButton } from '../components/primitives';
 import { Shimmer } from '../components/Shimmer';
 import { dailyKeyOf, dateKey, dayNumber, isGameOver, maxTile, previousKey } from '../engine';
-import { feedback } from '../feedback/feedback';
 import { formatNumber, useLanguage, useStrings } from '../i18n';
 import { useAppStore } from '../state/appStore';
 import { useReduceMotion } from '../state/environment';
-import { alpha, colors, easing, fonts, keyTones, radius, space, tabular, type } from '../theme';
+import { alpha, easing, fonts, keyTones, OUTLINE, space, tabular, type, type KeyTone } from '../theme';
 
 let launchedIntoGame = false;
 
+/** Each logo letter wears its own aurora colour, like a game title. */
+const LOGO_COLORS = ['#7CF3D0', '#78D9F5', '#FFD25A', '#C69BFF', '#FF8FB8'];
 const LOGO_TILT = [-7, 4, -3, 6, -5];
 
 /**
- * Home, read top to bottom: record and streak, the title with the core move drawn in real
- * tiles, one Play, the daily challenge, and the nav. Colour has jobs: mint is the aurora and
- * merge feedback, champagne is achievement and the main call to action, violet is the daily.
+ * Home as a game lobby: resource bars on top, a colourful title on a ribbon, the player's
+ * best merge on a framed panel, one huge green PLAY, the daily challenge as an event card,
+ * and a dock of chunky buttons.
  */
 export default function Home() {
   const t = useStrings();
@@ -34,9 +35,9 @@ export default function Home() {
   const reduceMotion = useReduceMotion();
   const board = useAppStore((s) => s.session.board);
   const largest = useAppStore((s) => s.stats.largestTile);
+  const params = useLocalSearchParams<{ missions?: string; result?: string }>();
   const [confirmNew, setConfirmNew] = useState(false);
   const [howTo, setHowTo] = useState(false);
-  const params = useLocalSearchParams<{ missions?: string; result?: string }>();
   const [resultOpen, setResultOpen] = useState(params.result === '1' || params.result === 'share');
   const [missionsOpen, setMissionsOpen] = useState(params.missions === '1');
   const [today, setToday] = useState(() => dateKey(new Date()));
@@ -83,8 +84,14 @@ export default function Home() {
   const pad = width < 360 ? space[4] : space[5];
   const compact = height < 720;
   const contentW = Math.min(width - pad * 2, 440);
-  const logoSize = Math.min(compact ? 46 : 60, contentW / 4.6);
-  const enter = (i: number) => (reduceMotion ? FadeIn.duration(220) : FadeInDown.duration(420).delay(i * 60).easing(easing.enter).withInitialValues({ transform: [{ translateY: 12 }] }));
+  const logoSize = Math.min(compact ? 44 : 66, contentW / 4.3);
+  const enter = (i: number) =>
+    reduceMotion
+      ? FadeIn.duration(220)
+      : FadeInDown.duration(420)
+          .delay(i * 60)
+          .easing(easing.enter)
+          .withInitialValues({ transform: [{ translateY: 12 }] });
   const daily = useAppStore((s) => s.daily);
   const todayResult = daily.last?.key === today ? daily.last : null;
 
@@ -102,30 +109,37 @@ export default function Home() {
           </Animated.View>
 
           <View style={[styles.hero, compact && styles.heroCompact]}>
-            <Animated.View entering={enter(1)} style={styles.logo} accessible accessibilityRole="header" accessibilityLabel={t.brand}>
-              {t.brand.split('').map((ch, i) => (
-                <LogoLetter key={i} ch={ch} index={i} size={logoSize} />
-              ))}
+            <Animated.View entering={enter(1)} style={styles.titleBlock} accessible accessibilityRole="header" accessibilityLabel={t.brand}>
+              <View style={styles.logo}>
+                {t.brand.split('').map((ch, i) => (
+                  <LogoLetter key={i} ch={ch} index={i} size={logoSize} />
+                ))}
+              </View>
+              <Ribbon text={t.home.tagline} tone={keyTones.violet} style={styles.tagRibbon} />
             </Animated.View>
-            <Text style={styles.tagline} maxFontSizeMultiplier={1.4}>
-              {t.home.tagline}
-            </Text>
-            <View
-              style={[styles.heroArt, compact && styles.heroArtCompact]}
-              accessible
-              accessibilityLabel={
-                hasRecord ? t.home.recordA11y(formatNumber(heroInput, lang), formatNumber(heroInput * 2, lang)) : `${t.home.swipeHint}. ${t.home.mergeA11y('2', '4')}`
-              }
-            >
-              <MergeHero input={heroInput} width={contentW} playId={introId} still={reduceMotion || homeIntro.still || introId === 0} />
-            </View>
-            <Text style={[styles.heroLabel, { color: hasRecord ? colors.aurora.champagne : colors.aurora.mint }]} maxFontSizeMultiplier={1.4}>
-              {hasRecord ? t.home.recordLabel : t.home.swipeHint}
-            </Text>
+
+            <Animated.View entering={enter(2)} style={[styles.heroPanelWrap, compact && styles.heroPanelCompact]}>
+              <Surface radius={24} style={styles.heroPanel}>
+                <View
+                  style={[styles.heroInner, compact && styles.heroInnerCompact]}
+                  accessible
+                  accessibilityLabel={hasRecord ? t.home.recordA11y(formatNumber(heroInput, lang), formatNumber(heroInput * 2, lang)) : `${t.home.swipeHint}. ${t.home.mergeA11y('2', '4')}`}
+                >
+                  <MergeHero input={heroInput} width={compact ? contentW - 90 : contentW - 32} playId={introId} still={reduceMotion || homeIntro.still || introId === 0} />
+                  {!hasRecord ? (
+                    <Text style={[styles.hint, dropText(OUTLINE, 1.5)]} maxFontSizeMultiplier={1.3}>
+                      {t.home.swipeHint}
+                    </Text>
+                  ) : null}
+                </View>
+              </Surface>
+              <Ribbon text={hasRecord ? t.home.recordLabel : t.home.exampleLabel} tone={hasRecord ? keyTones.gold : keyTones.blue} style={styles.panelRibbon} />
+            </Animated.View>
           </View>
 
-          <Animated.View entering={enter(2)} style={styles.actions}>
+          <Animated.View entering={enter(3)} style={[styles.actions, compact && styles.actionsCompact]}>
             <PlayButton
+              compact={compact}
               width={contentW}
               label={inProgress ? t.home.resume : t.home.play}
               meta={inProgress ? t.home.resumeMeta(formatNumber(board.score, lang), formatNumber(maxTile(board), lang)) : t.home.freshMeta}
@@ -141,6 +155,7 @@ export default function Home() {
               </View>
             ) : null}
             <DailyCard
+              compact={compact}
               width={contentW}
               today={today}
               onPlay={() => {
@@ -150,11 +165,11 @@ export default function Home() {
             />
           </Animated.View>
 
-          <Animated.View entering={enter(3)} style={styles.nav}>
-            <NavItem icon="trophy" label={t.home.statistics} onPress={() => router.push('/stats')} />
-            <MissionsNavItem onPress={() => setMissionsOpen(true)} />
-            <NavItem icon="help" label={t.home.howToPlay} onPress={() => setHowTo(true)} />
-            <NavItem icon="settings" label={t.home.settings} onPress={() => router.push('/settings')} />
+          <Animated.View entering={enter(4)} style={[styles.dock, compact && styles.dockCompact]}>
+            <DockButton icon="trophy" label={t.home.statistics} tone={keyTones.gold} onPress={() => router.push('/stats')} />
+            <MissionsDockButton onPress={() => setMissionsOpen(true)} />
+            <DockButton icon="help" label={t.home.howToPlay} tone={keyTones.blue} onPress={() => setHowTo(true)} />
+            <DockButton icon="settings" label={t.home.settings} tone={keyTones.ink} onPress={() => router.push('/settings')} />
           </Animated.View>
         </View>
       </ScrollView>
@@ -180,7 +195,23 @@ export default function Home() {
   );
 }
 
-/** Record on the left, streak on the right: quiet, labelled, real values. */
+/** Resource bar: an outlined dark capsule with its icon in a coin that pokes out on the left. */
+function ResourceBar({ icon, coin, label, value, a11y }: { icon: React.ReactNode; coin: string; label: string; value: string; a11y: string }) {
+  return (
+    <View style={styles.resource} accessible accessibilityLabel={a11y}>
+      <View style={styles.resourceBar}>
+        <Text style={styles.resourceLabel} maxFontSizeMultiplier={1.2}>
+          {label}
+        </Text>
+        <Text style={[styles.resourceValue, dropText(OUTLINE, 1.5)]} numberOfLines={1} maxFontSizeMultiplier={1.2}>
+          {value}
+        </Text>
+      </View>
+      <View style={[styles.coin, { backgroundColor: coin }]}>{icon}</View>
+    </View>
+  );
+}
+
 function TopBar({ today }: { today: string }) {
   const t = useStrings();
   const lang = useLanguage();
@@ -189,35 +220,29 @@ function TopBar({ today }: { today: string }) {
   const streak = last && (last.key === today || last.key === previousKey(today)) ? last.streak : 0;
   return (
     <View style={styles.topBar}>
-      <View style={styles.stat} accessible accessibilityLabel={best > 0 ? `${t.home.best} ${best}` : t.home.noBest}>
-        <Icon name="trophy" size={16} color={colors.aurora.champagne} />
-        <View>
-          <Text style={styles.statLabel} maxFontSizeMultiplier={1.3}>
-            {t.home.best}
+      <ResourceBar
+        icon={<Icon name="trophy" size={17} color={keyTones.gold.text} />}
+        coin={keyTones.gold.top}
+        label={t.home.best}
+        value={best > 0 ? formatNumber(best, lang) : '—'}
+        a11y={best > 0 ? `${t.home.best} ${best}` : t.home.noBest}
+      />
+      <ResourceBar
+        icon={
+          <Text style={styles.flame} maxFontSizeMultiplier={1.1}>
+            🔥
           </Text>
-          <Text style={styles.statValue} numberOfLines={1} maxFontSizeMultiplier={1.3}>
-            {best > 0 ? formatNumber(best, lang) : '—'}
-          </Text>
-        </View>
-      </View>
-      <View style={[styles.stat, styles.statRight]} accessible accessibilityLabel={t.daily.streakLabel(streak)}>
-        <View style={styles.statRightText}>
-          <Text style={styles.statLabel} maxFontSizeMultiplier={1.3}>
-            {t.home.streak}
-          </Text>
-          <Text style={styles.statValue} maxFontSizeMultiplier={1.3}>
-            {streak}
-          </Text>
-        </View>
-        <Text style={[styles.flame, streak === 0 && styles.flameOff]} maxFontSizeMultiplier={1.2}>
-          🔥
-        </Text>
-      </View>
+        }
+        coin="#FF7A3D"
+        label={t.home.streak}
+        value={String(streak)}
+        a11y={t.daily.streakLabel(streak)}
+      />
     </View>
   );
 }
 
-/** One logo letter at its fixed tilt. Static on purpose: a moving title reads as jitter. */
+/** One logo letter: its own colour, a fixed tilt, a heavy ink drop. Static on purpose. */
 function LogoLetter({ ch, index, size }: { ch: string; index: number; size: number }) {
   return (
     <Text
@@ -225,8 +250,12 @@ function LogoLetter({ ch, index, size }: { ch: string; index: number; size: numb
       style={[
         type.logo,
         styles.logoLetter,
-        { fontSize: size, lineHeight: Math.round(size * 1.25), transform: [{ rotate: `${LOGO_TILT[index % LOGO_TILT.length]}deg` }, { translateY: index % 2 ? 3 : -2 }] },
-        index === 2 && styles.logoAccent,
+        {
+          color: LOGO_COLORS[index % LOGO_COLORS.length],
+          fontSize: size,
+          lineHeight: Math.round(size * 1.25),
+          transform: [{ rotate: `${LOGO_TILT[index % LOGO_TILT.length]}deg` }, { translateY: index % 2 ? 3 : -2 }],
+        },
       ]}
     >
       {ch}
@@ -234,35 +263,32 @@ function LogoLetter({ ch, index, size }: { ch: string; index: number; size: numb
   );
 }
 
-/** The main call to action: champagne, full width, one tap into the game. */
-function PlayButton({ width, label, meta, onPress }: { width: number; label: string; meta: string; onPress: () => void }) {
-  const tone = keyTones.gold;
-  // Keys have a fixed face height: grow it with the system text size so nothing clips.
+/** The big green PLAY: the one thing Home wants you to press. */
+function PlayButton({ width, label, meta, onPress, compact }: { width: number; label: string; meta: string; onPress: () => void; compact: boolean }) {
+  const tone = keyTones.mint;
   const { fontScale } = useWindowDimensions();
-  const h = Math.round(72 + (Math.min(fontScale, 1.4) - 1) * 70);
+  const h = Math.round((compact ? 68 : 80) + (Math.min(fontScale, 1.4) - 1) * 70);
   return (
-    <Key label={`${label}. ${meta}`} onPress={onPress} tone={tone} height={h} depth={6} radius={radius.button + 4} style={{ width }} contentStyle={styles.playContent}>
-      <View style={[styles.playIcon, { backgroundColor: tone.text }]}>
-        <Icon name="play" size={20} color={tone.top} />
+    <Key label={`${label}. ${meta}`} onPress={onPress} tone={tone} height={h} depth={9} radius={26} style={{ width }} contentStyle={styles.playContent}>
+      <View style={styles.playIcon}>
+        <Icon name="play" size={24} color={tone.bottom} />
       </View>
       <View style={styles.flex}>
-        <Text style={[styles.playLabel, { color: tone.text }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={1.3}>
-          {label}
-        </Text>
-        <Text style={[styles.playMeta, { color: alpha(tone.text, 0.78) }]} numberOfLines={2} maxFontSizeMultiplier={1.3}>
+        <KeyLabel text={label} tone={tone} size={30} style={styles.upper} />
+        <Text style={[styles.playMeta, dropText(tone.depth, 1.5)]} numberOfLines={2} maxFontSizeMultiplier={1.3}>
           {meta}
         </Text>
       </View>
-      <Shimmer width={width} height={h} radius={radius.button + 4} period={5200} sweep={1000} offset={2200} strength={0.35} />
+      <Shimmer width={width} height={h} radius={26} period={5200} sweep={1000} offset={2200} strength={0.35} />
     </Key>
   );
 }
 
 /**
- * The daily challenge, with what a tap does today: play (one run, same board for all),
- * continue an unfinished run, or see the saved result again.
+ * The daily challenge as an event card: calendar coin, the challenge number, what today
+ * holds, and a gold action (play, continue, or see the saved result).
  */
-function DailyCard({ width, today, onPlay, onResult }: { width: number; today: string; onPlay: () => void; onResult: () => void }) {
+function DailyCard({ width, today, onPlay, onResult, compact }: { width: number; today: string; onPlay: () => void; onResult: () => void; compact: boolean }) {
   const t = useStrings();
   const lang = useLanguage();
   const daily = useAppStore((s) => s.daily);
@@ -273,81 +299,63 @@ function DailyCard({ width, today, onPlay, onResult }: { width: number; today: s
   const tone = keyTones.violet;
   const line = done ? t.daily.done(formatNumber(last.score, lang)) : running ? t.daily.inProgress(formatNumber(running.board.score, lang)) : t.daily.invite;
   const action = done ? t.daily.viewResult : running ? t.daily.continue : t.daily.play;
+  const go = done ? t.daily.goResult : running ? t.daily.goContinue : t.daily.goPlay;
   const { fontScale } = useWindowDimensions();
   const big = fontScale > 1.25;
-  const h = Math.round(66 + (Math.min(fontScale, 1.4) - 1) * 90);
+  const h = Math.round((compact ? 64 : 76) + (Math.min(fontScale, 1.4) - 1) * 90);
   return (
-    <Key
-      label={`${t.daily.titleN(day)}. ${line}. ${t.daily.limit}. ${action}`}
-      onPress={() => (done ? onResult() : onPlay())}
-      tone={tone}
-      height={h}
-      depth={3}
-      radius={radius.button}
-      style={{ width }}
-      contentStyle={styles.dailyContent}
-    >
-      <View style={styles.flex}>
-        <View style={styles.dailyTitleRow}>
-          <Text style={[styles.dailyTitle, { color: tone.text }]} numberOfLines={big ? 2 : 1} maxFontSizeMultiplier={1.3}>
-            {t.daily.titleN(day)}
-          </Text>
-          {!done && !running && !big ? (
-            <View style={[styles.limit, { borderColor: alpha(tone.text, 0.35) }]}>
-              <Text style={[styles.limitText, { color: tone.text }]} maxFontSizeMultiplier={1.2}>
-                {t.daily.limit}
-              </Text>
-            </View>
-          ) : null}
+    <View style={{ width }}>
+      <Key
+        label={`${t.daily.titleN(day)}. ${line}. ${t.daily.limit}. ${action}`}
+        onPress={() => (done ? onResult() : onPlay())}
+        tone={tone}
+        height={h}
+        depth={7}
+        radius={22}
+        style={{ width }}
+        contentStyle={styles.dailyContent}
+      >
+        <View style={styles.calendar}>
+          <Icon name="daily" size={22} color={keyTones.gold.text} />
         </View>
-        <Text style={[styles.dailyLine, { color: alpha(tone.text, 0.82) }]} numberOfLines={2} maxFontSizeMultiplier={1.3}>
-          {line}
-        </Text>
-      </View>
-      <View style={[styles.dailyGo, { backgroundColor: tone.text }]}>
-        <Text style={[styles.dailyGoText, { color: tone.top }]} numberOfLines={2} maxFontSizeMultiplier={1.2}>
-          {action}
-        </Text>
-      </View>
-    </Key>
+        <View style={styles.flex}>
+          <KeyLabel text={t.daily.titleN(day)} tone={tone} size={16} lines={big ? 2 : 1} />
+          <Text style={[styles.dailyLine, dropText(tone.depth, 1.5)]} numberOfLines={2} maxFontSizeMultiplier={1.3}>
+            {line}
+          </Text>
+        </View>
+        <View style={styles.dailyGo}>
+          <Text style={[styles.dailyGoText, dropText(keyTones.gold.depth, 1)]} numberOfLines={2} maxFontSizeMultiplier={1.2}>
+            {go}
+          </Text>
+        </View>
+      </Key>
+      {/* "1 run a day", slapped on the corner like an event tag. */}
+      {!done && !running ? <Sticker text={t.daily.limit} tone={keyTones.gold} rotate={5} style={styles.limitTag} /> : null}
+    </View>
   );
 }
 
-/** Light nav item: a flat icon well and its label, at least 44 × 44 to touch. */
-function NavItem({ icon, label, onPress, badge }: { icon: IconName; label: string; onPress: () => void; badge?: string | null }) {
+/** Dock: a chunky square button with its label underneath. */
+function DockButton({ icon, label, tone, onPress, badge }: { icon: IconName; label: string; tone: KeyTone; onPress: () => void; badge?: string | null }) {
   return (
-    <Pressable
-      onPress={() => {
-        feedback.tap();
-        onPress();
-      }}
-      accessibilityRole="button"
-      accessibilityLabel={badge ? `${label}, ${badge}` : label}
-      hitSlop={4}
-      style={({ pressed }) => [styles.navItem, pressed && styles.navPressed]}
-    >
-      <View style={styles.navWell}>
-        <Icon name={icon} size={21} color={colors.text.primary} />
-        {badge ? (
-          <View style={styles.badge}>
-            <Text style={styles.badgeText} allowFontScaling={false}>
-              {badge}
-            </Text>
-          </View>
-        ) : null}
-      </View>
-      <Text style={styles.navLabel} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} maxFontSizeMultiplier={1.3}>
+    <View style={styles.dockItem}>
+      <Key label={badge ? `${label}, ${badge}` : label} onPress={onPress} tone={tone} height={54} depth={6} radius={18} style={styles.dockKey}>
+        <Icon name={icon} size={24} color={tone.text} />
+      </Key>
+      {badge ? <Badge text={badge} style={styles.dockBadge} /> : null}
+      <Text style={[styles.dockLabel, dropText(OUTLINE, 1.5)]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} maxFontSizeMultiplier={1.3}>
         {label}
       </Text>
-    </Pressable>
+    </View>
   );
 }
 
-/** Missions, with its real "done/total" badge until all three are done. */
-function MissionsNavItem({ onPress }: { onPress: () => void }) {
+/** Missions in the dock, with a red badge until all three are done. */
+function MissionsDockButton({ onPress }: { onPress: () => void }) {
   const t = useStrings();
   const { done, total } = useMissionCount();
-  return <NavItem icon="daily" label={t.home.missions} onPress={onPress} badge={done < total ? t.missions.pill(done, total) : null} />;
+  return <DockButton icon="daily" label={t.home.missions} tone={keyTones.blue} onPress={onPress} badge={done < total ? t.missions.pill(done, total) : null} />;
 }
 
 const styles = StyleSheet.create({
@@ -355,64 +363,98 @@ const styles = StyleSheet.create({
   scroll: { flexGrow: 1, alignItems: 'center' },
   column: { flexGrow: 1 },
   flex: { flex: 1 },
-  topBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: 40 },
-  stat: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  statRight: { justifyContent: 'flex-end' },
-  statRightText: { alignItems: 'flex-end' },
-  statLabel: { fontFamily: fonts.semibold, fontSize: 11, lineHeight: 14, color: colors.text.tertiary },
-  statValue: { fontFamily: fonts.bold, fontSize: 16, lineHeight: 20, color: colors.text.primary, ...tabular },
-  flame: { fontSize: 18 },
-  flameOff: { opacity: 0.35 },
-  hero: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: space[4] },
-  heroCompact: { paddingVertical: space[2] },
+  upper: { textTransform: 'uppercase' },
+  topBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: 44, paddingLeft: 12 },
+  resource: { justifyContent: 'center' },
+  resourceBar: {
+    marginLeft: 0,
+    paddingLeft: 30,
+    paddingRight: 14,
+    height: 38,
+    minWidth: 104,
+    borderRadius: 19,
+    backgroundColor: alpha('#0B0F2E', 0.72),
+    borderWidth: STROKE,
+    borderColor: OUTLINE,
+    justifyContent: 'center',
+  },
+  resourceLabel: { fontFamily: fonts.bold, fontSize: 10, lineHeight: 12, color: '#B9C3F5' },
+  resourceValue: { fontFamily: fonts.display, fontSize: 15, lineHeight: 19, color: '#FFFFFF', ...tabular },
+  coin: {
+    position: 'absolute',
+    left: -12,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    borderWidth: STROKE,
+    borderColor: OUTLINE,
+    alignItems: 'center',
+    justifyContent: 'center',
+    boxShadow: `0 3px 0 0 ${OUTLINE}`,
+  },
+  flame: { fontSize: 19 },
+  hero: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: space[3] },
+  heroCompact: { paddingVertical: space[1] },
+  titleBlock: { alignItems: 'center' },
   logo: { flexDirection: 'row', alignItems: 'center' },
-  logoAccent: { color: colors.aurora.mint, textShadowColor: alpha(colors.aurora.mint, 0.7), textShadowRadius: 22 },
-  logoLetter: { textShadowColor: alpha(colors.aurora.emerald, 0.4), textShadowRadius: 16, textShadowOffset: { width: 0, height: 0 }, marginHorizontal: 0.5 },
-  tagline: { marginTop: 2, fontFamily: fonts.semibold, fontSize: 14, letterSpacing: 0.4, color: colors.text.secondary },
-  heroArt: { marginTop: space[6], marginBottom: space[3] },
-  heroArtCompact: { marginTop: space[3], marginBottom: space[2] },
-  heroLabel: { fontFamily: fonts.bold, fontSize: 14, lineHeight: 20, textAlign: 'center' },
-  actions: { gap: space[3], alignItems: 'center' },
+  logoLetter: { marginHorizontal: 1, textShadowColor: OUTLINE, textShadowOffset: { width: 0, height: 5 }, textShadowRadius: 0.5 },
+  tagRibbon: { marginTop: -4, transform: [{ rotate: '-2deg' }] },
+  heroPanelWrap: { alignSelf: 'stretch', marginTop: space[6], paddingTop: 14 },
+  heroPanelCompact: { marginTop: space[2] },
+  heroInnerCompact: { paddingTop: 20, paddingBottom: 6 },
+  actionsCompact: { gap: space[2], marginTop: 0 },
+  dockCompact: { marginTop: space[3] },
+  heroPanel: { alignSelf: 'stretch' },
+  heroInner: { paddingTop: 26, paddingBottom: 14, alignItems: 'center', gap: space[2] },
+  panelRibbon: { position: 'absolute', top: 0, alignSelf: 'center' },
+  hint: { fontFamily: fonts.bold, fontSize: 14, color: '#FFFFFF' },
+  actions: { gap: space[3], alignItems: 'center', marginTop: space[2] },
   playContent: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start', gap: space[4], paddingHorizontal: space[5] },
-  playIcon: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', paddingLeft: 3 },
-  playLabel: { fontFamily: fonts.display, fontSize: 26, lineHeight: 33, letterSpacing: -0.2 },
-  playMeta: { fontFamily: fonts.semibold, fontSize: 13, lineHeight: 17, ...tabular },
-  newRun: { marginTop: -space[2], marginBottom: -space[1] },
-  dailyContent: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start', gap: space[3], paddingHorizontal: space[4] },
-  dailyTitleRow: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
-  dailyTitle: { flexShrink: 1, fontFamily: fonts.display, fontSize: 16, lineHeight: 21 },
-  limit: { borderWidth: 1, borderRadius: 8, paddingHorizontal: 6, paddingVertical: 1 },
-  limitText: { fontFamily: fonts.bold, fontSize: 10.5 },
-  dailyLine: { fontFamily: fonts.semibold, fontSize: 13, lineHeight: 17 },
-  dailyGo: { borderRadius: 14, paddingHorizontal: 12, paddingVertical: 6, minHeight: 32, alignItems: 'center', justifyContent: 'center', maxWidth: 116 },
-  dailyGoText: { fontFamily: fonts.bold, fontSize: 13, textAlign: 'center' },
-  nav: { flexDirection: 'row', justifyContent: 'space-between', marginTop: space[5] },
-  navItem: { flex: 1, alignItems: 'center', gap: 6, minHeight: 44, paddingVertical: 2 },
-  navPressed: { opacity: 0.6 },
-  navWell: {
-    width: 52,
+  playIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: '#FFFFFF',
+    borderWidth: STROKE,
+    borderColor: OUTLINE,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingLeft: 3,
+  },
+  playMeta: { fontFamily: fonts.bold, fontSize: 13, lineHeight: 17, color: '#E9FFEF', ...tabular },
+  newRun: { marginTop: -space[2], marginBottom: -space[2] },
+  dailyContent: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start', gap: space[3], paddingHorizontal: space[3] },
+  calendar: {
+    width: 44,
     height: 44,
     borderRadius: 14,
+    backgroundColor: keyTones.gold.top,
+    borderWidth: STROKE,
+    borderColor: OUTLINE,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: alpha(colors.surface.raised, 0.55),
-    borderWidth: 1,
-    borderColor: colors.border.subtle,
+    transform: [{ rotate: '-6deg' }],
   },
-  navLabel: { fontFamily: fonts.semibold, fontSize: 12, color: colors.text.secondary },
-  badge: {
-    position: 'absolute',
-    top: -8,
-    right: -12,
-    minWidth: 28,
-    height: 20,
-    paddingHorizontal: 5,
-    borderRadius: 10,
-    backgroundColor: colors.aurora.mint,
+  dailyLine: { fontFamily: fonts.bold, fontSize: 12.5, lineHeight: 16, color: '#F1E8FF' },
+  dailyGo: {
+    borderRadius: 14,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    minHeight: 34,
+    minWidth: 64,
+    maxWidth: 112,
+    backgroundColor: keyTones.gold.bottom,
+    borderWidth: STROKE,
+    borderColor: OUTLINE,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 2,
-    borderColor: colors.background.base,
+    boxShadow: `0 3px 0 0 ${OUTLINE}`,
   },
-  badgeText: { fontFamily: fonts.bold, fontSize: 11, color: colors.button.primaryText },
+  limitTag: { position: 'absolute', top: -12, right: 16 },
+  dailyGoText: { fontFamily: fonts.display, fontSize: 13, color: keyTones.gold.text, textAlign: 'center', textTransform: 'uppercase' },
+  dock: { flexDirection: 'row', justifyContent: 'space-between', marginTop: space[5] },
+  dockItem: { width: '22%', alignItems: 'center', gap: 6 },
+  dockKey: { alignSelf: 'stretch' },
+  dockBadge: { top: -8, right: -6 },
+  dockLabel: { fontFamily: fonts.display, fontSize: 11, color: '#FFFFFF', textTransform: 'uppercase', letterSpacing: 0.3 },
 });

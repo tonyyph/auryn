@@ -1,13 +1,14 @@
-import { useEffect, useRef, useState } from 'react';
+import { LinearGradient } from 'expo-linear-gradient';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, useAnimatedStyle, useSharedValue, withDelay, withSequence, withTiming, ZoomIn } from 'react-native-reanimated';
 import { isNewBest } from '../../engine';
 import { formatNumber, useLanguage, useStrings } from '../../i18n';
 import { useAppStore } from '../../state/appStore';
 import { useReduceMotion } from '../../state/environment';
-import { slab, alpha, colors, duration, easing, fonts, keyTones, space, tabular, type } from '../../theme';
+import { duration, easing, fonts, keyTones, OUTLINE, space, tabular, type KeyTone } from '../../theme';
 import { Icon } from '../Icon';
-import { Sticker } from '../primitives';
+import { dropText, Sticker, STROKE } from '../primitives';
 
 /**
  * HUD: the run's score huge on the left, the record on a tilted plate on the right.
@@ -30,31 +31,39 @@ export function ScoreHeader() {
   const beating = useAppStore((s) => isNewBest(s.session)) && score > bestAtStart && bestAtStart > 0;
   return (
     <View style={styles.row}>
-      <View style={styles.current} accessible accessibilityLabel={`${t.game.score} ${shown}`}>
-        <Text style={type.hud}>{t.game.score}</Text>
-        <View style={styles.valueRow}>
-          <Text style={[type.score, styles.scoreText]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} maxFontSizeMultiplier={1.15}>
-            {formatNumber(score, lang)}
-          </Text>
-          <ScoreDelta />
-        </View>
-      </View>
-      <View style={styles.bestWrap} accessible accessibilityLabel={`${beating ? t.game.newBest : t.game.best} ${best}`}>
-        <View style={[styles.plate, beating && styles.plateHot]}>
-          <View style={styles.plateLabel}>
-            <Icon name="trophy" size={12} strokeWidth={2.2} color={beating ? colors.text.celebration : colors.text.tertiary} />
-            <Text style={type.hud}>{t.game.best}</Text>
-          </View>
-          <Text style={[type.scoreSecondary, styles.bestValue, beating && { color: colors.text.celebration }]} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.2}>
-            {formatNumber(best, lang)}
-          </Text>
-        </View>
+      <Counter label={t.game.score} tone={keyTones.blue} flex={1.35} a11y={`${t.game.score} ${shown}`}>
+        <Text style={[styles.value, dropText(keyTones.blue.depth, 2)]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} maxFontSizeMultiplier={1.15}>
+          {formatNumber(score, lang)}
+        </Text>
+        <ScoreDelta />
+      </Counter>
+      <Counter label={t.game.best} tone={keyTones.gold} flex={1} a11y={`${beating ? t.game.newBest : t.game.best} ${best}`} icon>
+        <Text style={[styles.value, styles.valueBest, { color: keyTones.gold.text }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} maxFontSizeMultiplier={1.15}>
+          {formatNumber(best, lang)}
+        </Text>
         {beating ? (
           <Animated.View entering={reduceMotion ? FadeIn.duration(200) : ZoomIn.duration(260).easing(easing.enter)} style={styles.stickerPos}>
-            <Sticker text={t.game.newBest} tone={keyTones.gold} rotate={6} />
+            <Sticker text={t.game.newBest} tone={keyTones.violet} rotate={6} />
           </Animated.View>
         ) : null}
+      </Counter>
+    </View>
+  );
+}
+
+/** A framed game counter: outlined, the tone's gradient, a shine, a small label over a big number. */
+function Counter({ label, tone, flex, a11y, icon, children }: { label: string; tone: KeyTone; flex: number; a11y: string; icon?: boolean; children: ReactNode }) {
+  return (
+    <View style={[styles.counter, { flex, backgroundColor: tone.bottom, boxShadow: `0 5px 0 0 ${OUTLINE}` }]} accessible accessibilityLabel={a11y}>
+      <LinearGradient colors={[tone.top, tone.bottom]} style={[StyleSheet.absoluteFill, styles.counterFill]} />
+      <View pointerEvents="none" style={styles.counterShine} />
+      <View style={styles.counterLabel}>
+        {icon ? <Icon name="trophy" size={12} color={tone.text} /> : null}
+        <Text style={[styles.label, { color: tone.text }]} maxFontSizeMultiplier={1.2}>
+          {label}
+        </Text>
       </View>
+      {children}
     </View>
   );
 }
@@ -166,29 +175,15 @@ function ScoreDelta() {
 export const SCORE_HEADER_HEIGHT = 74;
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', minHeight: SCORE_HEADER_HEIGHT, gap: space[3] },
-  current: { flexShrink: 1 },
-  scoreText: { textShadowColor: alpha(colors.aurora.emerald, 0.35), textShadowRadius: 18, textShadowOffset: { width: 0, height: 0 } },
-  valueRow: { flexDirection: 'row', alignItems: 'center', marginTop: -2 },
-  bestWrap: { marginBottom: 8 },
-  plate: {
-    minWidth: 96,
-    paddingHorizontal: space[3],
-    paddingTop: 7,
-    paddingBottom: 6,
-    borderRadius: 13,
-    backgroundColor: alpha(colors.surface.raised, 0.92),
-    borderWidth: 1,
-    borderColor: colors.border.subtle,
-    borderTopColor: colors.border.default,
-    boxShadow: slab(3, 'rgba(3,6,14,0.8)'),
-    transform: [{ rotate: '-3deg' }],
-    alignItems: 'flex-end',
-  },
-  plateHot: { borderColor: alpha(colors.aurora.champagne, 0.45), borderTopColor: alpha(colors.aurora.champagne, 0.6), boxShadow: `${slab(3, 'rgba(3,6,14,0.8)')}, 0 0 22px ${alpha(colors.aurora.champagne, 0.25)}` },
-  plateLabel: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  bestValue: { textAlign: 'right' },
-  stickerPos: { position: 'absolute', top: -20, right: -6, left: -80, alignItems: 'flex-end' },
-  delta: { position: 'absolute', left: '100%', marginLeft: space[2], top: 4 },
-  deltaText: { fontFamily: fonts.display, fontSize: 18, color: colors.text.mint, textShadowColor: alpha(colors.aurora.emerald, 0.6), textShadowRadius: 10, ...tabular },
+  row: { flexDirection: 'row', alignItems: 'flex-end', gap: space[3], minHeight: SCORE_HEADER_HEIGHT, paddingBottom: 5 },
+  counter: { height: 64, borderRadius: 18, borderWidth: STROKE, borderColor: OUTLINE, paddingHorizontal: space[3], justifyContent: 'center' },
+  counterFill: { borderRadius: 15 },
+  counterShine: { position: 'absolute', top: 3, left: 8, right: 8, height: '32%', borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.22)' },
+  counterLabel: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  label: { fontFamily: fonts.display, fontSize: 10.5, letterSpacing: 1.2, textTransform: 'uppercase' },
+  value: { fontFamily: fonts.display, fontSize: 30, lineHeight: 36, color: '#FFFFFF', ...tabular },
+  valueBest: { fontSize: 22, lineHeight: 30 },
+  stickerPos: { position: 'absolute', top: -16, right: -4 },
+  delta: { position: 'absolute', right: 10, top: -18 },
+  deltaText: { fontFamily: fonts.display, fontSize: 20, color: '#7CF3D0', ...tabular, ...dropText(OUTLINE, 2) },
 });

@@ -2,9 +2,12 @@
 
 *Merge into the light.* A 2048-style number puzzle for iOS and Android, built with Expo.
 
-**Look: "Aurora Arcade".** The pre-blurred aurora is the backdrop. Everything on top of it is an
-arcade object. Buttons are keycaps that press down into a solid slab, and tiles are small keycaps
-too. Home reads top to bottom: record and streak, the wordmark with the core move drawn in real
+**Look: casual game UI over an aurora sky.** A royal purple-to-blue backdrop with the aurora on
+top. Every object is a cartoon game piece: an ink outline (`OUTLINE`), a saturated gradient face
+with a pill of shine across the top, a thick slab underneath, and display labels with a hard ink
+drop. Buttons, tiles, counters, panels, ribbons, stickers and red badges all share it
+(`src/components/primitives.tsx`, `NumberTile`). Colour has jobs: green is Play, gold is
+achievement, violet is the daily, blue is secondary, ink is neutral. Home is a game lobby: record and streak resource bars, the wordmark with the core move drawn in real
 tiles (the player's best merge, e.g. 1024 + 1024 → 2048, or 2 + 2 → 4 with "Swipe to merge two
 equal tiles" for a new player), one champagne Play / Continue, the violet daily challenge, and
 four light nav items. The merge plays once per real arrival on Home (`src/components/home/`),

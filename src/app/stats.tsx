@@ -8,7 +8,7 @@ import { gameCenterAvailable, showLeaderboard } from '../services/gameCenter';
 import { ScreenShell } from '../components/ScreenShell';
 import { formatNumber, useLanguage, useStrings } from '../i18n';
 import { useAppStore } from '../state/appStore';
-import { alpha, colors, fonts, keyTones, shade, slab, space, tabular, tileMaterial, type } from '../theme';
+import { alpha, colors, fonts, keyTones, OUTLINE, shade, space, tabular, tileMaterial, type } from '../theme';
 
 export default function Stats() {
   const t = useStrings();
@@ -96,14 +96,16 @@ const styles = StyleSheet.create({
     // Under the face's anti-aliased edge: the slab colour, not the sky.
     backgroundColor: keyTones.gold.depth,
     marginBottom: 6,
-    boxShadow: `${slab(6, keyTones.gold.depth)}, 0 18px 30px ${alpha(colors.aurora.champagne, 0.2)}`,
+    borderWidth: 3,
+    borderColor: OUTLINE,
+    boxShadow: `0 6px 0 0 ${OUTLINE}, 0 18px 30px ${alpha(colors.aurora.champagne, 0.2)}`,
   },
   trophyFace: { borderRadius: 24 },
   trophyIcon: { position: 'absolute', right: 14, top: 14, transform: [{ rotate: '12deg' }] },
   trophyValue: { color: keyTones.gold.text },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space[3] },
-  card: { flexBasis: '47%', flexGrow: 1, borderRadius: 20, paddingBottom: 5 },
-  cardFace: { flex: 1, minHeight: 124, padding: space[4], gap: 4, borderRadius: 20, overflow: 'hidden' },
+  card: { flexBasis: '47%', flexGrow: 1, borderRadius: 20, paddingBottom: 5, borderWidth: 2.5, borderColor: OUTLINE, marginBottom: 4, boxShadow: `0 4px 0 0 ${OUTLINE}` },
+  cardFace: { flex: 1, minHeight: 124, padding: space[4], gap: 4, borderRadius: 17, overflow: 'hidden' },
   gloss: { position: 'absolute', top: 0, left: 0, right: 0, height: '45%' },
   cardLabel: { fontFamily: fonts.displayBold, fontSize: 11, lineHeight: 15, letterSpacing: 0.4, textTransform: 'uppercase' },
   cardNote: { fontFamily: fonts.medium, fontSize: 11, lineHeight: 14 },

@@ -60,11 +60,18 @@ export const colors = {
     primaryPressedBottom: '#6CD5B8',
     primaryText: '#0A2028',
   },
-  scrim: 'rgba(5, 8, 17, 0.68)',
+  scrim: 'rgba(8, 6, 30, 0.72)',
+  /** Panels: framed boards and dialogs. */
+  panel: { top: '#3A47A8', bottom: '#28307A', inner: '#1C2260', rim: 'rgba(255,255,255,0.22)' },
+  badge: '#FF3D5A',
   shadow: '#02040A',
 } as const;
 
-/** Keycap tones: face gradient, the solid "depth" slab under it, and the label colour. */
+/**
+ * Keycap tones: face gradient, the solid "depth" slab under it, and the label colour.
+ * Labels on keys are large bold display type, so the bar is WCAG AA for large text (3:1);
+ * every label also carries a hard drop shadow in the depth colour.
+ */
 export interface KeyTone {
   top: string;
   bottom: string;
@@ -73,12 +80,21 @@ export interface KeyTone {
   glow?: string;
 }
 
+/** The cartoon outline every game object wears. */
+export const OUTLINE = '#0B0F2E';
+
 export const keyTones = {
-  mint: { top: '#B4FAE7', bottom: '#78E3C5', depth: '#2E9C80', text: '#06241E', glow: '#35D8AC' },
-  gold: { top: '#F8EAC4', bottom: '#DDBF83', depth: '#9C7B3F', text: '#3A2D12', glow: '#F1DDAF' },
-  violet: { top: '#C9B8FF', bottom: '#9A86F0', depth: '#5B47B0', text: '#1D1440', glow: '#9272E8' },
-  ink: { top: '#22324D', bottom: '#18253B', depth: '#0A111F', text: '#EAF1FF' },
-  disabled: { top: '#141E31', bottom: '#111A2B', depth: '#0A101C', text: '#5E6F8A' },
+  /** "Go": Play, confirm. The aurora's mint, pushed to a game green. */
+  mint: { top: '#2AA953', bottom: '#1B8F41', depth: '#0F6A2E', text: '#FFFFFF', glow: '#35D8AC' },
+  /** Achievement: records, 2048, milestones. */
+  gold: { top: '#FFD25A', bottom: '#F5A623', depth: '#B86E00', text: '#3A1E00', glow: '#F1DDAF' },
+  /** The daily challenge, and power-ups like Undo. */
+  violet: { top: '#9A5CFF', bottom: '#7034E0', depth: '#4A1FA6', text: '#FFFFFF', glow: '#9272E8' },
+  /** Secondary actions. */
+  blue: { top: '#3E8BFF', bottom: '#2364E0', depth: '#163F9E', text: '#FFFFFF', glow: '#78D9F5' },
+  /** Neutral keys (nav, dock). */
+  ink: { top: '#46549A', bottom: '#2F3B78', depth: '#1B2352', text: '#FFFFFF' },
+  disabled: { top: '#353C60', bottom: '#2A3052', depth: '#191D38', text: '#8A93B8' },
 } satisfies Record<string, KeyTone>;
 
 /** Multiplies a #RRGGBB colour's channels (0..1 darkens). */

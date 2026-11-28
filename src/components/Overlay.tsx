@@ -4,8 +4,8 @@ import { BackHandler, Pressable, ScrollView, StyleSheet, View } from 'react-nati
 import Animated, { FadeIn, FadeInDown, FadeOut, FadeOutDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useReduceMotion } from '../state/environment';
-import { colors, duration, easing, radius, slab, space } from '../theme';
-import { LuminousEdge } from './primitives';
+import { colors, duration, easing, OUTLINE, radius, space } from '../theme';
+import { LinearGradient } from 'expo-linear-gradient';
 
 interface Props {
   children: ReactNode;
@@ -55,7 +55,8 @@ export function Overlay({ children, onDismiss, variant = 'modal', delay = 0 }: P
             : { marginTop: insets.top, marginBottom: insets.bottom },
         ]}
       >
-        <LuminousEdge strength={0.22} inset={sheet ? radius.sheet : radius.modal} />
+        <LinearGradient colors={[colors.panel.top, colors.panel.bottom]} style={StyleSheet.absoluteFill} />
+        <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.rim, { borderRadius: sheet ? 0 : radius.modal - 3 }, sheet && styles.rimSheet]} />
         <ScrollView bounces={false} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
           {children}
         </ScrollView>
@@ -72,12 +73,11 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: 420,
     maxHeight: '92%',
-    backgroundColor: colors.surface.overlay,
+    backgroundColor: colors.panel.bottom,
     borderRadius: radius.modal,
-    borderWidth: 1,
-    borderColor: colors.border.default,
-    borderTopColor: 'rgba(196, 220, 255, 0.2)',
-    boxShadow: `${slab(6, '#050912')}, 0 30px 70px rgba(2,4,10,0.6)`,
+    borderWidth: 3,
+    borderColor: OUTLINE,
+    boxShadow: `0 7px 0 0 ${OUTLINE}, 0 30px 60px rgba(5,4,30,0.55)`,
     overflow: 'hidden',
   },
   sheet: {
@@ -86,7 +86,10 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: radius.sheet,
     borderTopRightRadius: radius.sheet,
     // A sheet sits on the screen edge: no slab under it.
-    boxShadow: `0 -10px 40px rgba(2,4,10,0.45)`,
+    borderBottomWidth: 0,
+    boxShadow: `0 -10px 40px rgba(5,4,30,0.45)`,
   },
   content: { padding: space[6], gap: space[5] },
+  rim: { borderWidth: 2, borderColor: colors.panel.rim, borderBottomColor: 'rgba(0,0,0,0.15)' },
+  rimSheet: { borderTopLeftRadius: radius.sheet - 3, borderTopRightRadius: radius.sheet - 3 },
 });

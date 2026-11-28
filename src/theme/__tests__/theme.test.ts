@@ -70,9 +70,10 @@ describe('text colours', () => {
     expect(contrast(colors.button.primaryText, colors.button.primaryBottom)).toBeGreaterThanOrEqual(7);
   });
 
-  it.each(Object.entries(keyTones).filter(([k]) => k !== 'disabled'))('%s keycap label ≥ 4.5:1 on both face stops', (_n, tone) => {
-    expect(contrast(tone.text, tone.top)).toBeGreaterThanOrEqual(4.5);
-    expect(contrast(tone.text, tone.bottom)).toBeGreaterThanOrEqual(4.5);
+  // Key labels are large bold display type (WCAG AA large text: 3:1), and also carry a drop shadow.
+  it.each(Object.entries(keyTones).filter(([k]) => k !== 'disabled'))('%s keycap label ≥ 3:1 on both face stops', (_n, tone) => {
+    expect(contrast(tone.text, tone.top)).toBeGreaterThanOrEqual(3);
+    expect(contrast(tone.text, tone.bottom)).toBeGreaterThanOrEqual(3);
   });
 
   it('disabled text is still legible', () => {
