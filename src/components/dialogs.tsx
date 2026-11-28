@@ -1,6 +1,7 @@
 import { useEffect, type ReactNode } from 'react';
 import { AccessibilityInfo, StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withDelay, withSequence, withTiming } from 'react-native-reanimated';
+import type { DailyResult } from '../engine';
 import { formatNumber, useLanguage, useStrings } from '../i18n';
 import { useReduceMotion } from '../state/environment';
 import { slab, alpha, colors, fonts, keyTones, space, tabular, type, type KeyTone } from '../theme';
@@ -69,7 +70,7 @@ function Plate({ label, value, children }: { label: string; value: string; child
   );
 }
 
-export function MilestoneModal({ score, moves, onKeepGoing, onNewGame }: { score: number; moves: number; onKeepGoing: () => void; onNewGame: () => void }) {
+export function MilestoneModal({ score, moves, onKeepGoing, onNewGame, onShare, daily }: { score: number; moves: number; onKeepGoing: () => void; onNewGame: () => void; onShare: () => void; daily?: boolean }) {
   const t = useStrings();
   const lang = useLanguage();
   const reduceMotion = useReduceMotion();
@@ -97,7 +98,12 @@ export function MilestoneModal({ score, moves, onKeepGoing, onNewGame }: { score
       </View>
       <View style={styles.actions}>
         <PrimaryButton label={t.win.keepGoing} onPress={onKeepGoing} tone={keyTones.gold} trailingIcon="arrowRight" />
-        <SecondaryButton label={t.win.newGame} onPress={onNewGame} />
+        <SecondaryButton label={t.share.button} onPress={onShare} icon="share" />
+        {daily ? null : (
+          <View style={styles.center}>
+            <TextButton label={t.win.newGame} onPress={onNewGame} />
+          </View>
+        )}
       </View>
     </Overlay>
   );
@@ -112,7 +118,9 @@ export function GameOverModal({
   onPlayAgain,
   onUndo,
   onHome,
+  onShare,
 }: {
+  onShare: () => void;
   score: number;
   best: number;
   largest: number;
@@ -144,9 +152,39 @@ export function GameOverModal({
       </View>
       <View style={styles.actions}>
         <PrimaryButton label={t.over.playAgain} onPress={onPlayAgain} trailingIcon="restart" />
+        <SecondaryButton label={t.share.button} onPress={onShare} icon="share" />
         {canUndo ? <SecondaryButton label={t.over.undo} onPress={onUndo} icon="undo" /> : null}
         <View style={styles.center}>
           <TextButton label={t.over.home} onPress={onHome} />
+        </View>
+      </View>
+    </Overlay>
+  );
+}
+
+/** End of a daily run: the day, the result, the streak, and a big Share. */
+export function DailyResultModal({ result, onShare, onHome }: { result: DailyResult; onShare: () => void; onHome: () => void }) {
+  const t = useStrings();
+  const lang = useLanguage();
+  return (
+    <Overlay delay={420}>
+      <Title sticker={t.daily.resultEyebrow} stickerTone={keyTones.violet} title={t.daily.resultTitle(result.day)} body={t.daily.resultBody} />
+      <View style={styles.final} accessible accessibilityLabel={`${t.daily.score} ${result.score}`}>
+        <Text style={type.hud}>{t.daily.score.toUpperCase()}</Text>
+        <Text style={type.statHero} numberOfLines={1} adjustsFontSizeToFit>
+          {formatNumber(result.score, lang)}
+        </Text>
+      </View>
+      <View style={styles.plates}>
+        <Plate label={t.daily.top} value={formatNumber(result.top, lang)}>
+          <NumberTile value={result.top} side={32} />
+        </Plate>
+        <Plate label={t.daily.streakPlate} value={t.daily.streak(result.streak)} />
+      </View>
+      <View style={styles.actions}>
+        <PrimaryButton label={t.share.button} onPress={onShare} trailingIcon="share" tone={keyTones.violet} />
+        <View style={styles.center}>
+          <TextButton label={t.daily.home} onPress={onHome} />
         </View>
       </View>
     </Overlay>

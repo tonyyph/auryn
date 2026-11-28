@@ -1,5 +1,5 @@
-import { router, useIsFocused } from 'expo-router';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { router, useFocusEffect, useIsFocused } from 'expo-router';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, { cancelAnimation, Easing, FadeIn, FadeInDown, useAnimatedStyle, useSharedValue, withRepeat, withTiming, ZoomIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -9,7 +9,9 @@ import { Icon, type IconName } from '../components/Icon';
 import { NumberTile } from '../components/NumberTile';
 import { Key, Sticker } from '../components/primitives';
 import { Shimmer } from '../components/Shimmer';
-import { isGameOver, maxTile } from '../engine';
+import { dailyKeyOf, dateKey, dayNumber, isGameOver, maxTile, previousKey } from '../engine';
+import { shareFromDaily, type ShareData } from '../presentation/share';
+import { ShareSheet } from '../components/ShareSheet';
 import { formatNumber, useLanguage, useStrings } from '../i18n';
 import { useAppStore } from '../state/appStore';
 import { useEnvironment, useReduceMotion } from '../state/environment';
@@ -35,7 +37,18 @@ export default function Home() {
   const best = useAppStore((s) => s.stats.bestScore);
   const [confirmNew, setConfirmNew] = useState(false);
   const [howTo, setHowTo] = useState(false);
-  const inProgress = board.moves > 0 && !isGameOver(board);
+  const [share, setShare] = useState<ShareData | null>(null);
+  const [today, setToday] = useState(() => dateKey(new Date()));
+  // Home is where the daily ends: back here, the classic game returns to the board, and the
+  // day is re-read so the card flips at midnight.
+  useFocusEffect(
+    useCallback(() => {
+      useAppStore.getState().leaveDaily();
+      setToday(dateKey(new Date()));
+    }, []),
+  );
+  const classicOnBoard = useAppStore((s) => s.mode === 'classic');
+  const inProgress = classicOnBoard && board.moves > 0 && !isGameOver(board);
   const first = useRef(true);
 
   // Returning players go straight back to their run on cold launch; Home stays underneath.
@@ -85,6 +98,17 @@ export default function Home() {
       <View style={styles.spacer}>
         <Showcase />
       </View>
+
+      <Animated.View entering={enter(4)}>
+        <DailyKey
+          width={boardW}
+          today={today}
+          onPlay={() => {
+            if (useAppStore.getState().enterDaily(today)) router.push('/game');
+          }}
+          onShare={setShare}
+        />
+      </Animated.View>
 
       <MenuBoard width={boardW}>
         {(cell) => (
@@ -144,6 +168,7 @@ export default function Home() {
         />
       ) : null}
       {howTo ? <HowToPlaySheet onClose={() => setHowTo(false)} /> : null}
+      {share ? <ShareSheet data={share} onClose={() => setShare(null)} /> : null}
     </View>
   );
 }
@@ -317,6 +342,57 @@ function Slot({ cell, col, row, w = 1, h = 1, index, reduceMotion, decorative, c
 
 const MENU_DEPTH = 6;
 
+/**
+ * The daily challenge, one tap from Home: today's number, the streak, and what the tap will
+ * do (play, continue, or share once today is done).
+ */
+function DailyKey({ width, today, onPlay, onShare }: { width: number; today: string; onPlay: () => void; onShare: (d: ShareData) => void }) {
+  const t = useStrings();
+  const lang = useLanguage();
+  const daily = useAppStore((s) => s.daily);
+  const day = dayNumber(today);
+  const last = daily.last;
+  const done = last?.key === today;
+  const started = !done && daily.session !== null && dailyKeyOf(daily.session) === today && daily.session.board.moves > 0;
+  const streak = last && (last.key === today || last.key === previousKey(today)) ? last.streak : 0;
+  const tone = keyTones.violet;
+  const meta = done ? t.daily.done(formatNumber(last.score, lang)) : started ? t.daily.resume : t.daily.meta;
+  return (
+    <Key
+      label={t.daily.a11y(day, meta)}
+      onPress={() => (done ? onShare(shareFromDaily(last)) : onPlay())}
+      tone={tone}
+      height={62}
+      depth={MENU_DEPTH}
+      radius={radius.tile + 2}
+      style={{ width, alignSelf: 'center', marginBottom: space[3] }}
+      contentStyle={styles.dailyContent}
+    >
+      <View style={[styles.dailyIcon, { backgroundColor: alpha(tone.text, 0.88) }]}>
+        <Icon name="daily" size={20} color={tone.top} />
+      </View>
+      <View style={styles.dailyText}>
+        <Text style={[styles.dailyTitle, { color: tone.text }]} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.2}>
+          {t.daily.title} · #{day}
+        </Text>
+        <Text style={[styles.dailyMeta, { color: alpha(tone.text, 0.75) }]} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.2}>
+          {meta}
+        </Text>
+      </View>
+      {streak > 0 ? (
+        <View style={[styles.dailyChip, { backgroundColor: alpha(tone.text, 0.14) }]}>
+          <Text style={[styles.dailyChipText, { color: tone.text }]} allowFontScaling={false}>
+            {t.daily.streak(streak)}
+          </Text>
+        </View>
+      ) : null}
+      <View style={[styles.dailyGo, { backgroundColor: tone.text }]}>
+        <Icon name={done ? 'share' : 'play'} size={15} color={tone.top} />
+      </View>
+    </Key>
+  );
+}
+
 function PlayKey({ cell, label, meta, onPress }: { cell: CellGeometry; label: string; meta: string; onPress: () => void }) {
   const tone = tileTone(2048);
   const ambient = useAmbient();
@@ -416,6 +492,14 @@ const styles = StyleSheet.create({
   playTile: { fontFamily: fonts.display, fontSize: 13, letterSpacing: 1 },
   playLabel: { fontFamily: fonts.display, letterSpacing: -0.5, textTransform: 'uppercase' },
   playMeta: { fontFamily: fonts.bold, fontSize: 12.5, lineHeight: 17, marginTop: 2, ...tabular },
+  dailyContent: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start', gap: space[3], paddingHorizontal: space[3] },
+  dailyIcon: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  dailyText: { flex: 1 },
+  dailyTitle: { fontFamily: fonts.display, fontSize: 16, lineHeight: 21, textTransform: 'uppercase' },
+  dailyMeta: { fontFamily: fonts.bold, fontSize: 12, lineHeight: 16 },
+  dailyChip: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 10 },
+  dailyChipText: { fontFamily: fonts.display, fontSize: 13 },
+  dailyGo: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', paddingLeft: 1 },
   menuContent: { gap: 6, paddingHorizontal: 6 },
   menuWide: { flexDirection: 'row', gap: space[2] },
   menuLabel: { textAlign: 'center', fontSize: 10, letterSpacing: 0.4 },

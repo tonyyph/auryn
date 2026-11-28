@@ -23,7 +23,9 @@ export function ScoreHeader() {
   const bestAtStart = useAppStore((s) => s.session.bestAtStart);
   const storedBest = useAppStore((s) => s.stats.bestScore);
   // While this run holds the record, the plate follows the shown score, not the committed one.
-  const best = storedBest === committed ? Math.max(bestAtStart, score) : storedBest;
+  const dailyBest = useAppStore((s) => (s.mode === 'daily' ? s.daily.best : null));
+  // The daily keeps its own record, separate from the classic game's.
+  const best = dailyBest !== null ? Math.max(dailyBest, score) : storedBest === committed ? Math.max(bestAtStart, score) : storedBest;
   // The very first run beats a record of 0 on its first merge; that isn't news.
   const beating = useAppStore((s) => isNewBest(s.session)) && score > bestAtStart && bestAtStart > 0;
   return (

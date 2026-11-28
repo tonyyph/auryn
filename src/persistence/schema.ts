@@ -1,4 +1,4 @@
-import { emptyStats, type Board, type Session, type Stats, type Tile } from '../engine';
+import { dailyKeyOf, dayNumber, emptyStats, type Board, type DailyResult, type Session, type Stats, type Tile } from '../engine';
 
 export const SCHEMA_VERSION = 1;
 
@@ -118,4 +118,35 @@ export interface Onboarding {
 
 export function parseOnboarding(x: unknown): Onboarding {
   return { hintMoves: isObj(x) && isNat(x.hintMoves) ? x.hintMoves : 0 };
+}
+
+/** Daily challenge progress, kept apart from the classic game and its statistics. */
+export interface DailyState {
+  /** The day's game in progress (only while not finished). */
+  session: Session | null;
+  /** The most recently finished day: today's result, and the source of the streak. */
+  last: DailyResult | null;
+  /** Best daily score ever. */
+  best: number;
+}
+
+export const emptyDaily = (): DailyState => ({ session: null, last: null, best: 0 });
+
+const isKey = (x: unknown): x is string => typeof x === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x);
+
+function parseDailyResult(x: unknown): DailyResult | null {
+  if (!isObj(x) || !isKey(x.key) || !isNat(x.score) || !isNat(x.top) || !isNat(x.moves) || !isNat(x.streak)) return null;
+  if (!Array.isArray(x.grid) || x.grid.length !== 16 || !x.grid.every((v) => v === 0 || isPow2(v))) return null;
+  return { key: x.key, day: dayNumber(x.key), score: x.score, top: x.top, moves: x.moves, grid: x.grid as number[], streak: Math.max(1, x.streak) };
+}
+
+export function parseDaily(x: unknown): DailyState {
+  if (!isObj(x)) return emptyDaily();
+  const session = parseSession(x.session);
+  return {
+    // Only a daily game belongs here.
+    session: session && dailyKeyOf(session) ? session : null,
+    last: parseDailyResult(x.last),
+    best: isNat(x.best) ? x.best : 0,
+  };
 }

@@ -5,7 +5,7 @@ import { alpha, colors, keyTones, space } from '../../theme';
 import { ControlButton, IconButton } from '../primitives';
 
 /** The dock: Undo is the one power-up (a single charge, shown by its pip), then Restart and Rules. */
-export function GameControls({ canUndo, onUndo, onRestart, onHelp }: { canUndo: boolean; onUndo: () => void; onRestart: () => void; onHelp: () => void }) {
+export function GameControls({ canUndo, canRestart = true, onUndo, onRestart, onHelp }: { canUndo: boolean; canRestart?: boolean; onUndo: () => void; onRestart: () => void; onHelp: () => void }) {
   const t = useStrings();
   return (
     <View style={styles.row}>
@@ -19,7 +19,7 @@ export function GameControls({ canUndo, onUndo, onRestart, onHelp }: { canUndo: 
           badge={canUndo ? <View style={styles.pip} accessibilityLabel={t.game.undoReady} /> : null}
         />
       </View>
-      <ControlButton icon="restart" label={t.game.restart} onPress={onRestart} />
+      <ControlButton icon="restart" label={t.game.restart} onPress={onRestart} disabled={!canRestart} />
       <ControlButton icon="help" label={t.game.help} onPress={onHelp} />
     </View>
   );

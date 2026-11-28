@@ -4,18 +4,20 @@ import { Platform, ScrollView, StyleSheet, useWindowDimensions, View } from 'rea
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Confetti } from '../components/Confetti';
-import { ConfirmDialog, GameOverModal, HowToPlaySheet, MilestoneModal } from '../components/dialogs';
+import { ConfirmDialog, DailyResultModal, GameOverModal, HowToPlaySheet, MilestoneModal } from '../components/dialogs';
+import { ShareSheet } from '../components/ShareSheet';
 import { GameBoard, type GameBoardHandle } from '../components/game/GameBoard';
 import { DirectionPad, GameControls, PAD_HEIGHT } from '../components/game/GameControls';
 import { ComboCallout, TileLadder } from '../components/game/Hud';
 import { ScoreHeader } from '../components/game/ScoreHeader';
-import { IconButton } from '../components/primitives';
-import { hasProgress, isGameOver, isNewBest, maxTile, type Direction } from '../engine';
+import { IconButton, Sticker } from '../components/primitives';
+import { dailyKeyOf, dayNumber, hasProgress, isGameOver, isNewBest, maxTile, type Direction } from '../engine';
+import { shareFromBoard, shareFromDaily, type ShareData } from '../presentation/share';
 import { feedback } from '../feedback/feedback';
 import { useStrings } from '../i18n';
 import { HINT_MOVES, useAppStore } from '../state/appStore';
 import { triggerFlare, useEnvironment } from '../state/environment';
-import { colors, computeGameLayout, fonts, space, type } from '../theme';
+import { colors, computeGameLayout, fonts, keyTones, space, type } from '../theme';
 
 type Dialog = 'restart' | 'help' | null;
 
@@ -30,6 +32,9 @@ export default function Game() {
   const showPad = useAppStore((s) => s.settings.directionPad);
   const hintMoves = useAppStore((s) => s.onboarding.hintMoves);
   const active = useEnvironment((s) => s.active);
+  const dayKey = useAppStore((s) => (s.mode === 'daily' ? dailyKeyOf(s.session) : null));
+  const dailyResult = useAppStore((s) => (dayKey && s.daily.last?.key === dayKey ? s.daily.last : null));
+  const [share, setShare] = useState<ShareData | null>(null);
   const boardRef = useRef<GameBoardHandle>(null);
   const [idle, setIdle] = useState(true);
   const params = useLocalSearchParams<{ help?: string }>();
@@ -39,7 +44,7 @@ export default function Game() {
   const over = isGameOver(board);
   const showWin = winPending && idle;
   const showOver = over && idle && !winPending;
-  const overlayOpen = dialog !== null || showWin || showOver;
+  const overlayOpen = dialog !== null || showWin || showOver || share !== null;
 
   // Milestone and game-over cues fire once per occurrence, when the board has settled.
   const winCue = useRef(false);
@@ -103,7 +108,7 @@ export default function Game() {
     <View style={[styles.column, { paddingHorizontal: layout.screenPadding }]}>
       <View style={styles.topBar}>
         <IconButton icon="back" label={t.game.back} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
-        <TileLadder />
+        {dayKey ? <Sticker text={t.daily.day(dayNumber(dayKey))} tone={keyTones.violet} rotate={-3} /> : <TileLadder />}
         <IconButton icon="settings" label={t.game.settings} onPress={() => router.push('/settings')} />
       </View>
       <View style={[styles.stage, { gap: layout.gap }]}>
@@ -115,7 +120,7 @@ export default function Game() {
         <ComboCallout />
       </View>
       <View style={{ width: layout.boardSide, alignSelf: 'center', gap: space[2] }}>
-        <GameControls canUndo={session.undo !== null} onUndo={() => useAppStore.getState().undo()} onRestart={restart} onHelp={() => setDialog('help')} />
+        <GameControls canUndo={session.undo !== null} canRestart={!dayKey} onUndo={() => useAppStore.getState().undo()} onRestart={restart} onHelp={() => setDialog('help')} />
         <Animated.Text style={[type.caption, styles.hint, hintStyle]} accessibilityElementsHidden={hintMoves >= HINT_MOVES}>
           {t.game.hint}
         </Animated.Text>
@@ -144,10 +149,12 @@ export default function Game() {
       ) : null}
       {dialog === 'help' ? <HowToPlaySheet onClose={() => setDialog(null)} /> : null}
       {showWin && !dialog ? <Confetti delay={500} /> : null}
-      {showWin && !dialog ? (
+      {showWin && !dialog && !share ? (
         <MilestoneModal
           score={board.score}
           moves={board.moves}
+          daily={!!dayKey}
+          onShare={() => setShare(shareFromBoard(board, 'milestone'))}
           onKeepGoing={() => useAppStore.getState().dismissWin()}
           onNewGame={() => {
             useAppStore.getState().dismissWin();
@@ -155,8 +162,12 @@ export default function Game() {
           }}
         />
       ) : null}
-      {showOver && !dialog ? (
+      {showOver && !dialog && !share && dailyResult ? (
+        <DailyResultModal result={dailyResult} onShare={() => setShare(shareFromDaily(dailyResult))} onHome={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
+      ) : null}
+      {showOver && !dialog && !share && !dayKey ? (
         <GameOverModal
+          onShare={() => setShare(shareFromBoard(board, isNewBest(session) ? 'newBest' : 'run'))}
           score={board.score}
           best={stats.bestScore}
           largest={maxTile(board)}
@@ -167,6 +178,7 @@ export default function Game() {
           onHome={() => (router.canGoBack() ? router.back() : router.replace('/'))}
         />
       ) : null}
+      {share ? <ShareSheet data={share} onClose={() => setShare(null)} /> : null}
     </View>
   );
 }

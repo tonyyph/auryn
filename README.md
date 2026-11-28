@@ -10,6 +10,15 @@ with a "NEW BEST!" sticker, a ladder of the next tiles to reach, corner brackets
 a "COMBO ×N" or "512!" callout, and an Undo key whose pip shows its single charge. Copy is written
 in a game voice in English and Vietnamese.
 
+**Daily challenge.** One board per calendar day, the same for everyone: the starting board
+comes from the day's seed and the tile after move N from (day, N), so equal play gives equal
+boards (`src/engine/daily.ts`). One run a day, no undo, a 🔥 streak for consecutive days. The
+classic game is parked while the daily is on the board and comes back untouched.
+
+**Share card.** Game over, 2048 and daily results open a preview of a 1080 × 1350 card
+(score, top tile, streak, final board, a dare), captured with `react-native-view-shot` and
+shared with its message; dailies also share as a Wordle-style colour grid.
+
 ## Run it
 
 ```sh

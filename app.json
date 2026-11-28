@@ -57,7 +57,8 @@
       "expo-font",
       "expo-asset",
       "expo-localization",
-      "expo-status-bar"
+      "expo-status-bar",
+      "expo-sharing"
     ],
     "scheme": "auryn",
     "backgroundColor": "#070B16",

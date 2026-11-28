@@ -22,7 +22,9 @@ export type IconName =
   | 'spark'
   | 'play'
   | 'trophy'
-  | 'plus';
+  | 'plus'
+  | 'daily'
+  | 'share';
 
 const GLYPHS: Record<Exclude<IconName, 'restart'>, number> = {
   back: require('../../assets/icons/back.png'),
@@ -40,6 +42,8 @@ const GLYPHS: Record<Exclude<IconName, 'restart'>, number> = {
   play: require('../../assets/icons/play.png'),
   trophy: require('../../assets/icons/trophy.png'),
   plus: require('../../assets/icons/plus.png'),
+  daily: require('../../assets/icons/daily.png'),
+  share: require('../../assets/icons/share.png'),
 };
 
 /** Kenney glyphs fill ≈70% of their canvas; draw the canvas larger so `size` is the glyph size. */
