@@ -161,7 +161,7 @@ export function TextButton({ label, onPress, color = colors.text.secondary, icon
 export function IconButton({ icon, label, onPress, disabled, size = 44, tone }: { icon: IconName; label: string; onPress: () => void; disabled?: boolean; size?: number; tone?: KeyTone }) {
   const t = tone ?? keyTones.ink;
   return (
-    <Key label={label} onPress={onPress} disabled={disabled} tone={t} height={size} depth={4} radius={14} style={{ width: size }}>
+    <Key label={label} onPress={onPress} disabled={disabled} tone={t} height={size} depth={size >= 56 ? 6 : 4} radius={size >= 56 ? 19 : 14} style={{ width: size }}>
       <Icon name={icon} size={20} strokeWidth={2.1} color={disabled ? keyTones.disabled.text : t.text} />
     </Key>
   );

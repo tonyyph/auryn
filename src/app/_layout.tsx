@@ -10,6 +10,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuroraBackground } from '../components/AuroraBackground';
 import { ScreenFade } from '../components/ScreenFade';
 import { initFeedback, stopAllSounds } from '../feedback/feedback';
+import { startGameCenter } from '../services/gameCenter';
 import { deviceLanguage } from '../i18n';
 import { flushAll } from '../persistence/storage';
 import { useAppStore } from '../state/appStore';
@@ -57,8 +58,11 @@ export default function RootLayout() {
   // Local data loads in a few ms; keep the native splash up instead of flashing a spinner.
   const ready = (fontsLoaded || !!fontError) && (hydrated || hydrateFailed);
   useEffect(() => {
-    if (ready) SplashScreen.hideAsync().catch(() => {});
-  }, [ready]);
+    if (!ready) return;
+    SplashScreen.hideAsync().catch(() => {});
+    // After the saved records are loaded, so the first submission is the real best.
+    if (hydrated) startGameCenter();
+  }, [ready, hydrated]);
 
   return (
     <GestureHandlerRootView style={styles.root}>

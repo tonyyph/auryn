@@ -3,13 +3,16 @@ import { StyleSheet, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming, type SharedValue } from 'react-native-reanimated';
 import { useAppStore } from '../../state/appStore';
 import { useReduceMotion } from '../../state/environment';
-import { alpha, cellOffset, duration, tileMaterial } from '../../theme';
+import { alpha, cellOffset, colors, duration, tileMaterial } from '../../theme';
+import { NumberTile } from '../NumberTile';
 
 interface Burst {
   key: string;
   x: number;
   y: number;
   value: number;
+  /** A tile cleared by the aurora: no resolve delay, its own face dissolving, a bigger spray. */
+  blast?: boolean;
 }
 
 /**
@@ -27,7 +30,18 @@ export function MergeFx({ tileSide, cellGap }: { tileSide: number; cellGap: numb
       useAppStore.subscribe((st, prev) => {
         const tr = st.transition;
         if (tr === prev.transition) return;
-        if (tr.kind === 'reset' || reduceMotion) {
+        if (tr.kind === 'reset') {
+          setBursts([]);
+          return;
+        }
+        if (tr.kind === 'blast') {
+          // The lit-up tile dissolves into light where it stood (shown even under Reduce Motion:
+          // it is the only sign of what happened, and it does not travel).
+          const t = tr.tile;
+          setBursts([{ key: `${tr.seq}:blast`, x: cellOffset(t.col, tileSide, cellGap) + tileSide / 2, y: cellOffset(t.row, tileSide, cellGap) + tileSide / 2, value: t.value, blast: true }]);
+          return;
+        }
+        if (reduceMotion) {
           setBursts([]);
           return;
         }
@@ -66,14 +80,21 @@ const BurstView = memo(function BurstView({ burst, tileSide }: { burst: Burst; t
   const p = useSharedValue(0);
   const step = Math.log2(burst.value);
   const power = Math.min(1, Math.max(0.3, (step - 1) / 10));
-  const big = burst.value >= 2048;
-  const color = tileMaterial(burst.value).glow;
-  const count = burst.value < 32 ? 0 : big ? SPARKS + 4 : SPARKS;
+  const blast = !!burst.blast;
+  const big = burst.value >= 2048 || blast;
+  const color = blast ? colors.aurora.mint : tileMaterial(burst.value).glow;
+  const count = blast ? SPARKS + 6 : burst.value < 32 ? 0 : big ? SPARKS + 4 : SPARKS;
   const reach = tileSide * (0.5 + power * 0.3) * (big ? 1.3 : 1);
 
   useEffect(() => {
-    p.set(withDelay(duration.resolve, withTiming(1, { duration: big ? LIFE * 1.6 : LIFE, easing: Easing.out(Easing.cubic) })));
-  }, [p, big]);
+    p.set(withDelay(blast ? 0 : duration.resolve, withTiming(1, { duration: big ? LIFE * 1.6 : LIFE, easing: Easing.out(Easing.cubic) })));
+  }, [p, big, blast]);
+
+  // A lit-up tile: its own face swells and dissolves while the light sprays out.
+  const ghost = useAnimatedStyle(() => {
+    const v = p.get();
+    return { opacity: Math.max(0, 1 - v * 2.2), transform: [{ scale: 1 + v * 0.35 }] };
+  });
 
   // White light on the merged face, gone in the first third of the burst.
   const flash = useAnimatedStyle(() => {
@@ -90,6 +111,11 @@ const BurstView = memo(function BurstView({ burst, tileSide }: { burst: Burst; t
   const box = { width: side, height: side, left: -side / 2, top: -side / 2, borderRadius: Math.min(16, side * 0.22) };
   return (
     <View style={[styles.origin, { left: burst.x, top: burst.y }]}>
+      {blast ? (
+        <Animated.View style={[styles.ghost, { left: -side / 2, top: -side / 2 }, ghost]}>
+          <NumberTile value={burst.value} side={side} />
+        </Animated.View>
+      ) : null}
       <Animated.View style={[styles.flash, box, flash]} />
       <Animated.View style={[styles.ring, box, { borderColor: alpha(color, 0.95) }, ring]} />
       {Array.from({ length: count }, (_, i) => (
@@ -116,6 +142,7 @@ const styles = StyleSheet.create({
   layer: { zIndex: 3 },
   origin: { position: 'absolute', width: 0, height: 0 },
   flash: { position: 'absolute', backgroundColor: '#FFFFFF' },
+  ghost: { position: 'absolute' },
   ring: { position: 'absolute', borderWidth: 2 },
   spark: { position: 'absolute' },
 });

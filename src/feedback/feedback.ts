@@ -119,6 +119,16 @@ export const feedback = {
     play('milestone');
     haptic('success');
   },
+  /** The aurora meter just filled. */
+  auroraReady() {
+    play('merge4');
+    haptic('success');
+  },
+  /** A tile cleared by the aurora. */
+  blast() {
+    play('milestone');
+    haptic('light');
+  },
   gameOver() {
     play('gameover');
   },

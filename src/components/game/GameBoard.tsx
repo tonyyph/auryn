@@ -1,7 +1,7 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View, type AccessibilityActionEvent } from 'react-native';
-import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
+import { GestureDetector, useExclusiveGestures, usePanGesture, useTapGesture } from 'react-native-gesture-handler';
 import Animated, { cancelAnimation, useAnimatedStyle, useSharedValue, withDelay, withSequence, withTiming } from 'react-native-reanimated';
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -37,9 +37,12 @@ interface Props {
   enabled: boolean;
   /** The board is showing the committed state with no motion pending. */
   onIdle?: (idle: boolean) => void;
+  /** Aurora armed: every tile becomes a target; tapping one calls `onPick`. */
+  aiming?: boolean;
+  onPick?: (tileId: number) => void;
 }
 
-export const GameBoard = forwardRef<GameBoardHandle, Props>(function GameBoard({ layout, enabled, onIdle }, ref) {
+export const GameBoard = forwardRef<GameBoardHandle, Props>(function GameBoard({ layout, enabled, onIdle, aiming = false, onPick }, ref) {
   const t = useStrings();
   const reduceMotion = useReduceMotion();
   const language = useAppStore((s) => s.settings.language);
@@ -110,14 +113,16 @@ export const GameBoard = forwardRef<GameBoardHandle, Props>(function GameBoard({
         );
         return;
       }
-      // Reset: undo / new game / restore. Never animate a fake reverse; snap with a short fade.
+      // Reset (undo / new game / restore) or a tile lit up by the aurora: snap to the committed
+      // board. Never animate a fake reverse; a reset dims briefly, a blast leaves it to MergeFx.
+      const fresh = tr.kind === 'reset' && tr.fresh;
       controller.interrupt();
       cancelAnimation(clock);
       pendingResult.current = null;
       const b = useAppStore.getState().session.board;
       shownIds.current = new Set();
-      show(settledFrame(b, tr.fresh ? { spawnIds: new Set(b.tiles.map((x) => x.id)) } : {}), true);
-      if (!tr.fresh && !reduceMotion) layer.set(withSequence(withTiming(0.55, { duration: duration.instant }), withTiming(1, { duration: duration.standard })));
+      show(settledFrame(b, fresh ? { spawnIds: new Set(b.tiles.map((x) => x.id)) } : {}), true);
+      if (tr.kind === 'reset' && !fresh && !reduceMotion) layer.set(withSequence(withTiming(0.55, { duration: duration.instant }), withTiming(1, { duration: duration.standard })));
       setIdle(true);
     },
     [controller, clock, layer, flash, show, finishMotion, setIdle, reduceMotion],
@@ -178,6 +183,26 @@ export const GameBoard = forwardRef<GameBoardHandle, Props>(function GameBoard({
     },
   });
 
+  // Aurora armed: a tap picks the tile under the finger. Handled by the board's own gesture
+  // (a Pressable inside the pan detector never receives the touch).
+  const { boardPadding: pad0, tileSide: side0, cellGap: gap0 } = layout;
+  const pick = useCallback(
+    (x: number, y: number) => {
+      const step = side0 + gap0;
+      const col = Math.floor((x - pad0 + gap0 / 2) / step);
+      const row = Math.floor((y - pad0 + gap0 / 2) / step);
+      const hit = useAppStore.getState().session.board.tiles.find((tl) => tl.row === row && tl.col === col);
+      if (hit) onPick?.(hit.id);
+    },
+    [pad0, side0, gap0, onPick],
+  );
+  const tap = useTapGesture({
+    runOnJS: true,
+    enabled: aiming,
+    onActivate: (e) => pick(e.x, e.y),
+  });
+  const gesture = useExclusiveGestures(tap, pan);
+
   const layerStyle = useAnimatedStyle(() => ({ opacity: layer.get() }));
   const flashStyle = useAnimatedStyle(() => ({ opacity: flash.get() }));
 
@@ -186,8 +211,22 @@ export const GameBoard = forwardRef<GameBoardHandle, Props>(function GameBoard({
     const grid = tileGrid(board);
     return grid.map((row, i) => `${t.game.row(i + 1)}: ${row.map((x) => (x ? x.value : t.game.empty)).join(', ')}`).join('. ');
   }, [board, t]);
-  const onAction = useCallback((e: AccessibilityActionEvent) => input(e.nativeEvent.actionName as Direction), [input]);
-  const actions = useMemo(() => (['up', 'down', 'left', 'right'] as const).map((d) => ({ name: d, label: t.game.moveAction(t.game.moveNames[d]) })), [t]);
+  const onAction = useCallback(
+    (e: AccessibilityActionEvent) => {
+      const name = e.nativeEvent.actionName;
+      // Aurora armed: screen-reader users pick the tile from the actions menu.
+      if (name.startsWith('pick-')) onPick?.(Number(name.slice(5)));
+      else input(name as Direction);
+    },
+    [input, onPick],
+  );
+  const actions = useMemo(
+    () =>
+      aiming
+        ? board.tiles.map((tl) => ({ name: `pick-${tl.id}`, label: t.aurora.tileA11y(tl.value) }))
+        : (['up', 'down', 'left', 'right'] as const).map((d) => ({ name: d, label: t.game.moveAction(t.game.moveNames[d]) })),
+    [t, aiming, board],
+  );
 
   const { boardSide, boardPadding, tileSide, cellGap } = layout;
   const top = maxTile(board);
@@ -195,7 +234,7 @@ export const GameBoard = forwardRef<GameBoardHandle, Props>(function GameBoard({
   return (
     <View style={{ width: boardSide, height: boardSide }}>
       <AmbientGlow side={boardSide} value={top} reduceMotion={reduceMotion} />
-      <GestureDetector gesture={pan}>
+      <GestureDetector gesture={gesture}>
         <View
           style={[styles.shell, { width: boardSide, height: boardSide }]}
           accessible
@@ -223,7 +262,7 @@ export const GameBoard = forwardRef<GameBoardHandle, Props>(function GameBoard({
           </View>
           <Animated.View style={[{ position: 'absolute', left: boardPadding, top: boardPadding, width: boardSide - boardPadding * 2, height: boardSide - boardPadding * 2 }, layerStyle]} pointerEvents="none">
             {frame.tiles.map((tile) => (
-              <AnimatedTile key={tile.id} tile={tile} tileSide={tileSide} cellGap={cellGap} snap={snap} reduceMotion={reduceMotion} />
+              <AnimatedTile key={tile.id} tile={tile} tileSide={tileSide} cellGap={cellGap} snap={snap} reduceMotion={reduceMotion} target={aiming} />
             ))}
             <MergeFx tileSide={tileSide} cellGap={cellGap} />
           </Animated.View>
@@ -302,6 +341,7 @@ function GlowLayer({ color, fadeIn }: { color: string; fadeIn: boolean }) {
 const styles = StyleSheet.create({
   glow: { position: 'absolute' },
   flash: { borderRadius: radius.board, borderWidth: 2 },
+  // Aurora targets: every tile outlined in light, waiting to be picked.
   shell: {
     borderRadius: radius.board,
     boxShadow: `${slab(4, 'rgba(3, 6, 14, 0.85)')}, 0 24px 60px ${alpha(colors.shadow, 0.6)}, 0 8px 12px ${alpha(colors.shadow, 0.4)}`,

@@ -134,7 +134,7 @@ function ScoreDelta() {
       useAppStore.subscribe((st, prev) => {
         const tr = st.transition;
         if (tr === prev.transition) return;
-        if (tr.kind === 'reset') {
+        if (tr.kind !== 'move') {
           o.set(0);
           return;
         }

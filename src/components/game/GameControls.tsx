@@ -3,9 +3,29 @@ import type { Direction } from '../../engine';
 import { useStrings } from '../../i18n';
 import { alpha, colors, keyTones, space } from '../../theme';
 import { ControlButton, IconButton } from '../primitives';
+import { AuroraKey } from './AuroraKey';
 
-/** The dock: Undo is the one power-up (a single charge, shown by its pip), then Restart and Rules. */
-export function GameControls({ canUndo, canRestart = true, onUndo, onRestart, onHelp }: { canUndo: boolean; canRestart?: boolean; onUndo: () => void; onRestart: () => void; onHelp: () => void }) {
+/**
+ * The dock: Undo (a single charge, shown by its pip) and the Aurora power take the room;
+ * Restart and Rules are compact icon keys.
+ */
+export function GameControls({
+  canUndo,
+  canRestart = true,
+  aiming,
+  onUndo,
+  onRestart,
+  onHelp,
+  onAurora,
+}: {
+  canUndo: boolean;
+  canRestart?: boolean;
+  aiming: boolean;
+  onUndo: () => void;
+  onRestart: () => void;
+  onHelp: () => void;
+  onAurora: () => void;
+}) {
   const t = useStrings();
   return (
     <View style={styles.row}>
@@ -14,13 +34,14 @@ export function GameControls({ canUndo, canRestart = true, onUndo, onRestart, on
           icon="undo"
           label={t.game.undo}
           onPress={onUndo}
-          disabled={!canUndo}
+          disabled={!canUndo || aiming}
           tone={keyTones.violet}
           badge={canUndo ? <View style={styles.pip} accessibilityLabel={t.game.undoReady} /> : null}
         />
       </View>
-      <ControlButton icon="restart" label={t.game.restart} onPress={onRestart} disabled={!canRestart} />
-      <ControlButton icon="help" label={t.game.help} onPress={onHelp} />
+      <AuroraKey aiming={aiming} onPress={onAurora} />
+      <IconButton icon="restart" label={t.game.restart} onPress={onRestart} disabled={!canRestart || aiming} size={58} />
+      <IconButton icon="help" label={t.game.help} onPress={onHelp} disabled={aiming} size={58} />
     </View>
   );
 }
@@ -44,8 +65,8 @@ export function DirectionPad({ onMove }: { onMove: (d: Direction) => void }) {
 export const PAD_HEIGHT = 58;
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', gap: space[3] },
-  undo: { flex: 1.25, flexDirection: 'row' },
+  row: { flexDirection: 'row', gap: space[2] },
+  undo: { flex: 1, flexDirection: 'row' },
   pip: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.text.celebration, boxShadow: `0 0 6px ${alpha(colors.aurora.champagne, 0.9)}` },
   pad: { height: PAD_HEIGHT, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: space[3] },
   padMid: { flexDirection: 'row', gap: space[3] },

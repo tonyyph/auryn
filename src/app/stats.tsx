@@ -3,7 +3,8 @@ import { router } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import { Icon } from '../components/Icon';
 import { NumberTile } from '../components/NumberTile';
-import { PrimaryButton, Sticker } from '../components/primitives';
+import { PrimaryButton, SecondaryButton, Sticker } from '../components/primitives';
+import { gameCenterAvailable, showLeaderboard } from '../services/gameCenter';
 import { ScreenShell } from '../components/ScreenShell';
 import { formatNumber, useLanguage, useStrings } from '../i18n';
 import { useAppStore } from '../state/appStore';
@@ -57,6 +58,7 @@ export default function Stats() {
         <Card value={Math.max(8, stats.largestTile)} label={t.stats.largest} stat={n(stats.largestTile)} tile={stats.largestTile} />
         <Card value={256} label={t.stats.moves} stat={n(stats.totalMoves)} />
       </View>
+      {gameCenterAvailable ? <SecondaryButton label={t.leaderboard.open} icon="stats" onPress={() => showLeaderboard()} /> : null}
     </ScreenShell>
   );
 }

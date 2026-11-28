@@ -19,6 +19,19 @@ classic game is parked while the daily is on the board and comes back untouched.
 (score, top tile, streak, final board, a dare), captured with `react-native-view-shot` and
 shared with its message; dailies also share as a Wordle-style colour grid.
 
+**Aurora meter.** Merges of 8+ charge it (+1 more for a multi-merge swipe), up to 20.
+Full, it lights up any one tile: the tile is removed, nothing spawns, the meter empties.
+The charge lives on the board, so undo takes it back, and a locked board with a full meter is
+not game over (`src/engine/aurora.ts`).
+
+**Daily missions.** Three a day, picked from the date (`src/engine/missions.ts`), counted in
+any mode, shown from the Home pill, with an in-game banner when one completes.
+
+**Game Center.** A local Expo module (`modules/game-center`, Swift) signs in at launch,
+submits the classic best (`auryn.best`) and daily scores (`auryn.daily`, a recurring daily
+leaderboard), and opens the leaderboards. Both leaderboards must be created in App Store
+Connect. The module is absent on Android, web and Expo Go, and the buttons hide there.
+
 ## Run it
 
 ```sh

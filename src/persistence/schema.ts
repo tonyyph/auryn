@@ -1,4 +1,4 @@
-import { dailyKeyOf, dayNumber, emptyStats, type Board, type DailyResult, type Session, type Stats, type Tile } from '../engine';
+import { AURORA_MAX, dailyKeyOf, missionById, type MissionsState, dayNumber, emptyStats, type Board, type DailyResult, type Session, type Stats, type Tile } from '../engine';
 
 export const SCHEMA_VERSION = 1;
 
@@ -42,7 +42,8 @@ export function parseBoard(x: unknown): Board | null {
     tiles.push({ id: t.id, value: t.value, row: t.row, col: t.col });
   }
   if (tiles.length === 0) return null;
-  return { size, tiles, score: x.score, moves: x.moves, nextId: x.nextId };
+  // Boards saved before the aurora meter have no charge: they simply start empty.
+  return { size, tiles, score: x.score, moves: x.moves, nextId: x.nextId, ...(isNat(x.charge) ? { charge: Math.min(AURORA_MAX, x.charge) } : {}) };
 }
 
 /** A session is all-or-nothing: if any part is corrupt we start a fresh game. */
@@ -149,4 +150,17 @@ export function parseDaily(x: unknown): DailyState {
     last: parseDailyResult(x.last),
     best: isNat(x.best) ? x.best : 0,
   };
+}
+
+/** Today's missions. Anything unknown or malformed is dropped; the store refills for today. */
+export function parseMissions(x: unknown): MissionsState | null {
+  if (!isObj(x) || !isKey(x.key) || !Array.isArray(x.ids) || !isObj(x.progress)) return null;
+  const ids = x.ids.filter((id): id is string => typeof id === 'string' && missionById(id) !== undefined);
+  if (ids.length === 0) return null;
+  const progress: Record<string, number> = {};
+  for (const id of ids) {
+    const v = (x.progress as Record<string, unknown>)[id];
+    if (isNat(v)) progress[id] = v;
+  }
+  return { key: x.key, ids, progress };
 }

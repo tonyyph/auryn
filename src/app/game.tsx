@@ -1,11 +1,12 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Platform, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Confetti } from '../components/Confetti';
 import { ConfirmDialog, DailyResultModal, GameOverModal, HowToPlaySheet, MilestoneModal } from '../components/dialogs';
 import { ShareSheet } from '../components/ShareSheet';
+import { MissionToast } from '../components/missions';
 import { GameBoard, type GameBoardHandle } from '../components/game/GameBoard';
 import { DirectionPad, GameControls, PAD_HEIGHT } from '../components/game/GameControls';
 import { ComboCallout, TileLadder } from '../components/game/Hud';
@@ -35,6 +36,7 @@ export default function Game() {
   const dayKey = useAppStore((s) => (s.mode === 'daily' ? dailyKeyOf(s.session) : null));
   const dailyResult = useAppStore((s) => (dayKey && s.daily.last?.key === dayKey ? s.daily.last : null));
   const [share, setShare] = useState<ShareData | null>(null);
+  const [aiming, setAiming] = useState(false);
   const boardRef = useRef<GameBoardHandle>(null);
   const [idle, setIdle] = useState(true);
   const params = useLocalSearchParams<{ help?: string }>();
@@ -45,6 +47,8 @@ export default function Game() {
   const showWin = winPending && idle;
   const showOver = over && idle && !winPending;
   const overlayOpen = dialog !== null || showWin || showOver || share !== null;
+  // Anything that takes over the screen also stands the aurora down.
+  const armed = aiming && !overlayOpen;
 
   // Milestone and game-over cues fire once per occurrence, when the board has settled.
   const winCue = useRef(false);
@@ -116,14 +120,41 @@ export default function Game() {
         <ScoreHeader />
       </View>
       <View style={styles.boardWrap}>
-        <GameBoard ref={boardRef} layout={layout} enabled={!overlayOpen} onIdle={setIdle} />
+        <GameBoard
+          ref={boardRef}
+          layout={layout}
+          enabled={!overlayOpen && !armed}
+          onIdle={setIdle}
+          aiming={armed}
+          onPick={(id) => {
+            if (useAppStore.getState().lightUp(id)) feedback.blast();
+            setAiming(false);
+          }}
+        />
         <ComboCallout />
       </View>
       <View style={{ width: layout.boardSide, alignSelf: 'center', gap: space[2] }}>
-        <GameControls canUndo={session.undo !== null} canRestart={!dayKey} onUndo={() => useAppStore.getState().undo()} onRestart={restart} onHelp={() => setDialog('help')} />
-        <Animated.Text style={[type.caption, styles.hint, hintStyle]} accessibilityElementsHidden={hintMoves >= HINT_MOVES}>
-          {t.game.hint}
-        </Animated.Text>
+        <GameControls
+          canUndo={session.undo !== null}
+          canRestart={!dayKey}
+          aiming={armed}
+          onUndo={() => useAppStore.getState().undo()}
+          onRestart={restart}
+          onHelp={() => setDialog('help')}
+          onAurora={() => {
+            if (armed) setAiming(false);
+            else if (idle) setAiming(true);
+          }}
+        />
+        {armed ? (
+          <Text style={[type.caption, styles.hint, styles.aim]} accessibilityLiveRegion="polite">
+            {t.aurora.aim}
+          </Text>
+        ) : (
+          <Animated.Text style={[type.caption, styles.hint, hintStyle]} accessibilityElementsHidden={hintMoves >= HINT_MOVES}>
+            {t.game.hint}
+          </Animated.Text>
+        )}
         {showPad ? <DirectionPad onMove={move} /> : null}
       </View>
       </View>
@@ -178,6 +209,9 @@ export default function Game() {
           onHome={() => (router.canGoBack() ? router.back() : router.replace('/'))}
         />
       ) : null}
+      <View pointerEvents="none" style={[styles.toast, { top: insets.top + 58 }]}>
+        <MissionToast />
+      </View>
       {share ? <ShareSheet data={share} onClose={() => setShare(null)} /> : null}
     </View>
   );
@@ -185,11 +219,13 @@ export default function Game() {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
+  toast: { position: 'absolute', left: 0, right: 0, zIndex: 30 },
   scroll: { paddingBottom: space[8] },
   column: { flex: 1, maxWidth: 600, width: '100%', alignSelf: 'center' },
   // Optical centre sits a little above the true centre.
   stage: { flex: 1, justifyContent: 'center', paddingBottom: space[4] },
   topBar: { height: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   boardWrap: { alignItems: 'center' },
+  aim: { color: colors.aurora.mint },
   hint: { textAlign: 'center', color: colors.text.secondary, minHeight: 18, fontFamily: fonts.bold },
 });

@@ -1,6 +1,11 @@
 import { create } from 'zustand';
 import {
   dailyKeyOf,
+  dateKey,
+  missionsToday,
+  trackMissions,
+  type MissionEvent,
+  type MissionsState,
   dailyResultOf,
   dailyRng,
   defaultRng,
@@ -17,6 +22,8 @@ import {
   type Rng,
   type Session,
   type Stats,
+  type Tile,
+  lightUp as lightUpTile,
 } from '../engine';
 import { defaultSettings, emptyDaily, type DailyState, type Language, type Onboarding, type Settings } from '../persistence/schema';
 import { loadAll, writers } from '../persistence/storage';
@@ -28,7 +35,9 @@ import { loadAll, writers } from '../persistence/storage';
  */
 export type BoardTransition =
   | { seq: number; kind: 'move'; result: MoveResult }
-  | { seq: number; kind: 'reset'; fresh: boolean };
+  | { seq: number; kind: 'reset'; fresh: boolean }
+  /** A tile cleared by the aurora: it bursts into light where it stood. */
+  | { seq: number; kind: 'blast'; tile: Tile };
 
 /** After this many valid moves the swipe hint retires for good. */
 export const HINT_MOVES = 3;
@@ -47,6 +56,9 @@ export interface AppState {
   /** The classic game, put aside while the daily challenge is on the board. */
   parked: Session | null;
   daily: DailyState;
+  missions: MissionsState;
+  /** Bumped when missions complete, so the game can say so. */
+  missionDone: { seq: number; ids: string[] } | null;
 
   hydrate(fallbackLanguage: Language): Promise<void>;
   /** Returns the move result; `changed` is false for an invalid swipe. */
@@ -63,8 +75,24 @@ export interface AppState {
   enterDaily(today: string): boolean;
   /** Back to the classic game, keeping an unfinished daily for later. */
   leaveDaily(): void;
+  /** Rolls missions over to `today` if the day has changed. */
+  refreshMissions(today: string): void;
+  /** Spends a full aurora meter to clear one tile. False when not allowed. */
+  lightUp(tileId: number): boolean;
   /** Dev-only: replace the session (preview presets). */
   loadSession(session: Session, stats?: Partial<Stats>): void;
+}
+
+/** Applies mission events (rolling over to today first) and reports what they completed. */
+function track(s: AppState, events: MissionEvent[]): Pick<AppState, 'missions' | 'missionDone'> {
+  let missions = missionsToday(s.missions, dateKey(new Date()));
+  const ids: string[] = [];
+  for (const e of events) {
+    const out = trackMissions(missions, e);
+    missions = out.state;
+    ids.push(...out.completed);
+  }
+  return { missions, missionDone: ids.length ? { seq: (s.missionDone?.seq ?? 0) + 1, ids } : s.missionDone };
 }
 
 let rng: Rng = defaultRng;
@@ -84,6 +112,8 @@ export const useAppStore = create<AppState>()((set, get) => ({
   mode: 'classic',
   parked: null,
   daily: emptyDaily(),
+  missions: missionsToday(null, dateKey(new Date())),
+  missionDone: null,
 
   async hydrate(fallbackLanguage) {
     const saved = await loadAll(fallbackLanguage);
@@ -95,6 +125,7 @@ export const useAppStore = create<AppState>()((set, get) => ({
       settings: saved.settings,
       onboarding: saved.onboarding,
       daily: saved.daily,
+      missions: missionsToday(saved.missions, dateKey(new Date())),
       mode: 'classic',
       parked: null,
       // A restored game never replays its celebration: the flag was saved when it fired.
@@ -122,9 +153,12 @@ export const useAppStore = create<AppState>()((set, get) => ({
         const streak = nextStreak(s.daily.last, day);
         daily = { session: null, last: dailyResultOf(day, session.board, streak), best: Math.max(s.daily.best, session.board.score) };
       }
+      const events: MissionEvent[] = [{ type: 'move', result: out.result }];
+      if (daily !== s.daily) events.push({ type: 'daily' });
       set({
         session,
         daily,
+        ...track(s, events),
         winPending: s.winPending || out.celebrate,
         transition: { seq: s.transition.seq + 1, kind: 'move', result: out.result },
       });
@@ -136,6 +170,7 @@ export const useAppStore = create<AppState>()((set, get) => ({
     set({
       session: out.session,
       stats: out.stats,
+      ...track(s, [{ type: 'move', result: out.result }]),
       winPending: s.winPending || out.celebrate,
       onboarding: hintMoves === s.onboarding.hintMoves ? s.onboarding : { hintMoves },
       transition: { seq: s.transition.seq + 1, kind: 'move', result: out.result },
@@ -198,6 +233,22 @@ export const useAppStore = create<AppState>()((set, get) => ({
     });
   },
 
+  lightUp(tileId) {
+    const s = get();
+    const tile = s.session.board.tiles.find((t) => t.id === tileId);
+    const board = lightUpTile(s.session.board, tileId);
+    if (!board || !tile) return false;
+    // Not undoable: the power is spent, and undo must never refill it.
+    set({ session: { ...s.session, board, undo: null }, ...track(s, [{ type: 'aurora' }]), transition: { seq: s.transition.seq + 1, kind: 'blast', tile } });
+    return true;
+  },
+
+  refreshMissions(today) {
+    const s = get();
+    const missions = missionsToday(s.missions, today);
+    if (missions !== s.missions) set({ missions });
+  },
+
   dismissWin() {
     set({ winPending: false });
   },
@@ -234,4 +285,5 @@ useAppStore.subscribe((state, prev) => {
   if (state.stats !== prev.stats) writers.stats.save(state.stats);
   if (state.settings !== prev.settings) writers.settings.save(state.settings);
   if (state.onboarding !== prev.onboarding) writers.onboarding.save(state.onboarding);
+  if (state.missions !== prev.missions) writers.missions.save(state.missions);
 });

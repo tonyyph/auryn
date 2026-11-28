@@ -2,6 +2,7 @@ import { useEffect, type ReactNode } from 'react';
 import { AccessibilityInfo, StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withDelay, withSequence, withTiming } from 'react-native-reanimated';
 import type { DailyResult } from '../engine';
+import { gameCenterAvailable, LEADERBOARDS, showLeaderboard } from '../services/gameCenter';
 import { formatNumber, useLanguage, useStrings } from '../i18n';
 import { useReduceMotion } from '../state/environment';
 import { slab, alpha, colors, fonts, keyTones, space, tabular, type, type KeyTone } from '../theme';
@@ -183,6 +184,7 @@ export function DailyResultModal({ result, onShare, onHome }: { result: DailyRes
       </View>
       <View style={styles.actions}>
         <PrimaryButton label={t.share.button} onPress={onShare} trailingIcon="share" tone={keyTones.violet} />
+        {gameCenterAvailable ? <SecondaryButton label={t.leaderboard.today} icon="stats" onPress={() => showLeaderboard(LEADERBOARDS.daily)} /> : null}
         <View style={styles.center}>
           <TextButton label={t.daily.home} onPress={onHome} />
         </View>

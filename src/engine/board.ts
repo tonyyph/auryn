@@ -1,3 +1,4 @@
+import { auroraReady, chargeAfter } from './aurora';
 import type { Board, Cell, Direction, Merge, MoveResult, Rng, Tile, TileMotion } from './types';
 
 export const BOARD_SIZE = 4;
@@ -124,6 +125,7 @@ export function move(board: Board, direction: Direction, rng: Rng): MoveResult {
     tiles: slid.tiles,
     score: board.score + slid.scoreGained,
     moves: board.moves + 1,
+    charge: chargeAfter(board, slid.merges),
   };
   const spawned = spawnTile(moved, rng);
   return {
@@ -151,7 +153,8 @@ export function canMove(board: Board): boolean {
   return false;
 }
 
-export const isGameOver = (board: Board) => !canMove(board);
+/** No move left, and no full aurora meter to clear a tile with. */
+export const isGameOver = (board: Board) => !canMove(board) && !auroraReady(board);
 
 export function maxTile(board: Board): number {
   return board.tiles.reduce((m, t) => Math.max(m, t.value), 0);

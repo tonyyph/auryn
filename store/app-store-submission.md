@@ -45,24 +45,24 @@ Tên phải là duy nhất trên App Store. Tôi **chưa kiểm** "Auryn" còn t
 
 <!-- field: name.en-US | max 30 chars | min 2 -->
 ```text
-Auryn: 2048 Merge
+Auryn: 2048 Aurora Puzzle
 ```
 
 <!-- field: name.vi | max 30 chars | min 2 -->
 ```text
-Auryn: Ghép Số 2048
+Auryn: 2048 Aurora Puzzle
 ```
 
 ### Phụ đề (≤ 30 ký tự)
 
 <!-- field: subtitle.en-US | max 30 chars -->
 ```text
-Swipe tiles into the aurora
+Merge tiles. Daily challenge.
 ```
 
 <!-- field: subtitle.vi | max 30 chars -->
 ```text
-Vuốt và ghép dưới cực quang
+Ghép số · Thử thách mỗi ngày
 ```
 
 ### Danh mục
@@ -152,12 +152,12 @@ Vuốt, ghép và săn ô 2048 dưới bầu trời cực quang. Đi lại nư�
 
 <!-- field: keywords.en-US | max 100 bytes -->
 ```text
-puzzle,number,brain,logic,math,classic,grid,slide,combo,offline,casual,relax,undo,board,merging
+number,brain,logic,math,classic,grid,slide,combo,streak,offline,casual,relax,leaderboard,swipe
 ```
 
 <!-- field: keywords.vi | max 100 bytes -->
 ```text
-câu đố,giải đố,trí tuệ,luyện não,toán,ô số,trò chơi,offline,cổ điển,puzzle
+câu đố,giải đố,trí tuệ,luyện não,toán,ô số,trò chơi,offline,cổ điển
 ```
 
 ### Description (≤ 4000 ký tự, chữ thường, không HTML)
@@ -173,6 +173,15 @@ HOW IT PLAYS
 • Two equal tiles merge into one, doubled. That's your score.
 • A new tile appears after every move. Fill the board and the run is over.
 
+DAILY CHALLENGE
+• One board a day, the same for everyone, with the same new tiles. One run, no undo.
+• Keep a day streak going and share your result as a picture or a colour grid.
+• Three daily missions, fresh every midnight.
+
+THE AURORA METER
+• Big merges charge the meter. When it's full, light up any tile and clear it from the board.
+• A locked board with a full meter isn't over yet.
+
 WHAT MAKES IT FEEL GOOD
 • Keycap tiles in aurora colours, with a glow for the big ones.
 • Combo callouts when one swipe lands several merges, and a shout-out when you make a new biggest tile.
@@ -184,11 +193,12 @@ PLAY YOUR WAY
 • Hit 2048, celebrate, then keep climbing on the same board.
 • Your run saves itself. Close the app and pick up exactly where you left off.
 • Records: best score, top tile, runs finished, runs that hit 2048 and total moves.
+• Game Center leaderboards for your best score and today's challenge.
 • Optional on-screen arrow pad and a reduced-motion setting.
 • English and Vietnamese.
 
 NO STRINGS
-No account, no ads, no in-app purchases, and no internet needed. Your games stay on your device.
+No account needed (Game Center is optional), no ads, no in-app purchases, and it plays offline. Your games stay on your device.
 ```
 
 <!-- field: description.vi | max 4000 chars -->
@@ -202,6 +212,15 @@ CÁCH CHƠI
 • Hai ô cùng số gộp thành một, giá trị gấp đôi. Đó chính là điểm của bạn.
 • Sau mỗi nước đi sẽ có một ô mới. Kín bàn là hết ván.
 
+THỬ THÁCH MỖI NGÀY
+• Mỗi ngày một bàn cờ, giống nhau cho mọi người, cùng cả ô mới. Một lượt, không đi lại.
+• Giữ chuỗi ngày chơi và khoe kết quả bằng ảnh hoặc lưới ô màu.
+• Ba nhiệm vụ mỗi ngày, làm mới lúc nửa đêm.
+
+THANH AURORA
+• Gộp ô lớn để nạp thanh. Đầy thì thắp sáng một ô bất kỳ để xoá nó khỏi bàn.
+• Kín bàn mà thanh còn đầy thì vẫn chưa thua.
+
 VÌ SAO CHƠI ĐÃ TAY
 • Ô số như phím bấm mang màu cực quang, ô càng lớn càng rực.
 • Hiện COMBO khi một lần vuốt gộp được nhiều cặp, và hô to mỗi khi bạn tạo ra ô lớn nhất mới.
@@ -213,11 +232,12 @@ CHƠI THEO CÁCH CỦA BẠN
 • Chạm 2048, ăn mừng, rồi leo tiếp trên chính bàn đó.
 • Ván chơi tự lưu. Đóng app, mở lại là chơi tiếp đúng chỗ cũ.
 • Thành tích: kỷ lục điểm, ô lớn nhất, số ván đã chơi xong, số ván chạm 2048 và tổng số nước đi.
+• Bảng xếp hạng Game Center cho kỷ lục và thử thách hôm nay.
 • Có bàn phím mũi tên trên màn hình và chế độ giảm chuyển động.
 • Tiếng Việt và tiếng Anh.
 
 KHÔNG RÀNG BUỘC
-Không cần tài khoản, không quảng cáo, không mua trong app, không cần internet. Dữ liệu chơi chỉ nằm trên máy của bạn.
+Không cần tài khoản (Game Center là tuỳ chọn), không quảng cáo, không mua trong app, chơi được khi không có mạng. Dữ liệu chơi chỉ nằm trên máy của bạn.
 ```
 
 ## 7. Screenshots và App Preview

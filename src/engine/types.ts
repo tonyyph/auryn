@@ -25,6 +25,8 @@ export interface Board {
   moves: number;
   /** Next id to hand out; always greater than every id on the board. */
   nextId: number;
+  /** Aurora meter, 0 … AURORA_MAX. Absent on boards saved before the meter existed. */
+  charge?: number;
 }
 
 export interface TileMotion {

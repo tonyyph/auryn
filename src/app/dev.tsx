@@ -4,6 +4,7 @@ import { LogBox, View } from 'react-native';
 import { dateKey, emptyStats, scriptedRng, seededRng, type Board } from '../engine';
 import { PRESETS } from '../dev/presets';
 import { setSoundLog } from '../feedback/feedback';
+import { showLeaderboard } from '../services/gameCenter';
 import { setRng, useAppStore } from '../state/appStore';
 
 /**
@@ -20,7 +21,7 @@ export default function Dev() {
 }
 
 function DevLink() {
-  const p = useLocalSearchParams<{ preset?: string; screen?: string; lang?: string; moves?: string; reset?: string; pad?: string; rm?: string; seed?: string; burst?: string; undo?: string; sfxlog?: string; daily?: string }>();
+  const p = useLocalSearchParams<{ preset?: string; screen?: string; lang?: string; moves?: string; reset?: string; pad?: string; rm?: string; seed?: string; burst?: string; undo?: string; sfxlog?: string; daily?: string; charge?: string; gc?: string }>();
   useEffect(() => {
     const s = useAppStore.getState();
     if (p.lang === 'en' || p.lang === 'vi') s.updateSettings({ language: p.lang });
@@ -47,8 +48,12 @@ function DevLink() {
         useAppStore.setState((st) => ({ session: { ...st.session, board: DAILY_END } }));
       }
     }
+    // gc=show: open the Game Center leaderboards (or the 'not on' explanation).
+    if (p.gc === 'show') showLeaderboard();
+    // charge=N: set the aurora meter (20 = full).
+    if (p.charge) useAppStore.setState((st) => ({ session: { ...st.session, board: { ...st.session.board, charge: Number(p.charge) } } }));
     const screen = p.screen ?? (preset || p.preset === 'new' || (p.daily && p.daily !== 'reset') ? 'game' : undefined);
-    const target = screen === 'help' ? '/game?help=1' : screen === 'game' ? '/game' : screen === 'stats' ? '/stats' : screen === 'settings' ? '/settings' : screen === 'preview' ? '/preview' : '/';
+    const target = screen === 'help' ? '/game?help=1' : screen === 'game' ? '/game' : screen === 'stats' ? '/stats' : screen === 'settings' ? '/settings' : screen === 'preview' ? '/preview' : screen === 'missions' ? '/?missions=1' : '/';
     // Start from a clean stack: a cold launch may already have pushed the game under this link,
     // and a second mounted board would play every sound twice.
     if (router.canDismiss()) router.dismissAll();
@@ -60,7 +65,7 @@ function DevLink() {
       // undo=1: undo 50 ms after the last move, i.e. in the middle of its slide.
       if (p.undo) setTimeout(() => useAppStore.getState().undo(), 700 + (list.length - 1) * (p.burst ? 40 : 260) + 50);
     }
-  }, [p.preset, p.screen, p.lang, p.moves, p.reset, p.pad, p.rm, p.seed, p.burst, p.undo, p.sfxlog, p.daily]);
+  }, [p.preset, p.screen, p.lang, p.moves, p.reset, p.pad, p.rm, p.seed, p.burst, p.undo, p.sfxlog, p.daily, p.charge, p.gc]);
   return <View />;
 }
 

@@ -1,7 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import type { Session, Stats } from '../engine';
+import type { MissionsState, Session, Stats } from '../engine';
 import {
   parseDaily,
+  parseMissions,
   parseOnboarding,
   parseSession,
   parseSettings,
@@ -21,6 +22,7 @@ export const KEYS = {
   settings: 'auryn.settings',
   onboarding: 'auryn.onboarding',
   daily: 'auryn.daily',
+  missions: 'auryn.missions',
 } as const;
 
 export interface Saved {
@@ -29,6 +31,7 @@ export interface Saved {
   settings: Settings;
   onboarding: Onboarding;
   daily: DailyState;
+  missions: MissionsState | null;
   /** True when no settings had been saved yet (first launch). */
   firstLaunch: boolean;
 }
@@ -48,6 +51,7 @@ export async function loadAll(fallbackLanguage: Language): Promise<Saved> {
     settings: parseSettings(unwrap(settingsRaw), fallbackLanguage),
     onboarding: parseOnboarding(unwrap(get(KEYS.onboarding))),
     daily: parseDaily(unwrap(get(KEYS.daily))),
+    missions: parseMissions(unwrap(get(KEYS.missions))),
     firstLaunch: settingsRaw === null,
   };
 }
@@ -61,6 +65,7 @@ export const writers = {
   settings: writerFor<Settings>(KEYS.settings),
   onboarding: writerFor<Onboarding>(KEYS.onboarding),
   daily: writerFor<DailyState>(KEYS.daily),
+  missions: writerFor<MissionsState>(KEYS.missions),
 };
 
 export const flushAll = () => Promise.all(Object.values(writers).map((w) => w.flush())).then(() => undefined);

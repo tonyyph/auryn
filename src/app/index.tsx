@@ -1,4 +1,4 @@
-import { router, useFocusEffect, useIsFocused } from 'expo-router';
+import { router, useFocusEffect, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, { cancelAnimation, Easing, FadeIn, FadeInDown, useAnimatedStyle, useSharedValue, withRepeat, withTiming, ZoomIn } from 'react-native-reanimated';
@@ -12,6 +12,7 @@ import { Shimmer } from '../components/Shimmer';
 import { dailyKeyOf, dateKey, dayNumber, isGameOver, maxTile, previousKey } from '../engine';
 import { shareFromDaily, type ShareData } from '../presentation/share';
 import { ShareSheet } from '../components/ShareSheet';
+import { MissionsPill, MissionsSheet } from '../components/missions';
 import { formatNumber, useLanguage, useStrings } from '../i18n';
 import { useAppStore } from '../state/appStore';
 import { useEnvironment, useReduceMotion } from '../state/environment';
@@ -38,13 +39,17 @@ export default function Home() {
   const [confirmNew, setConfirmNew] = useState(false);
   const [howTo, setHowTo] = useState(false);
   const [share, setShare] = useState<ShareData | null>(null);
+  const params = useLocalSearchParams<{ missions?: string }>();
+  const [missionsOpen, setMissionsOpen] = useState(params.missions === '1');
   const [today, setToday] = useState(() => dateKey(new Date()));
   // Home is where the daily ends: back here, the classic game returns to the board, and the
   // day is re-read so the card flips at midnight.
   useFocusEffect(
     useCallback(() => {
       useAppStore.getState().leaveDaily();
-      setToday(dateKey(new Date()));
+      const day = dateKey(new Date());
+      useAppStore.getState().refreshMissions(day);
+      setToday(day);
     }, []),
   );
   const classicOnBoard = useAppStore((s) => s.mode === 'classic');
@@ -69,16 +74,19 @@ export default function Home() {
 
   return (
     <View style={[styles.root, { paddingTop: insets.top + space[2], paddingBottom: insets.bottom + space[3], paddingHorizontal: pad }]}>
-      <Animated.View entering={enter(0)} style={styles.hud} accessible accessibilityLabel={best > 0 ? `${t.home.best} ${best}` : t.home.noBest}>
-        <View style={styles.trophy}>
-          <Icon name="trophy" size={16} strokeWidth={2.1} color={colors.text.celebration} />
+      <Animated.View entering={enter(0)} style={styles.hudRow}>
+      <View style={styles.hud} accessible accessibilityLabel={best > 0 ? `${t.home.best} ${best}` : t.home.noBest}>
+          <View style={styles.trophy}>
+            <Icon name="trophy" size={16} strokeWidth={2.1} color={colors.text.celebration} />
+          </View>
+          <View>
+            <Text style={type.hud}>{t.home.best}</Text>
+            <Text style={[styles.bestValue, best === 0 && styles.bestEmpty]} numberOfLines={1}>
+              {best > 0 ? formatNumber(best, lang) : t.home.noBest}
+            </Text>
+          </View>
         </View>
-        <View>
-          <Text style={type.hud}>{t.home.best}</Text>
-          <Text style={[styles.bestValue, best === 0 && styles.bestEmpty]} numberOfLines={1}>
-            {best > 0 ? formatNumber(best, lang) : t.home.noBest}
-          </Text>
-        </View>
+        <MissionsPill onPress={() => setMissionsOpen(true)} />
       </Animated.View>
 
       <View style={[styles.hero, compact && { marginTop: space[3] }]}>
@@ -169,6 +177,7 @@ export default function Home() {
       ) : null}
       {howTo ? <HowToPlaySheet onClose={() => setHowTo(false)} /> : null}
       {share ? <ShareSheet data={share} onClose={() => setShare(null)} /> : null}
+      {missionsOpen ? <MissionsSheet onClose={() => setMissionsOpen(false)} /> : null}
     </View>
   );
 }
@@ -445,6 +454,7 @@ function MenuKey({ cell, icon, label, tone, onPress, wide }: { cell: CellGeometr
 
 const styles = StyleSheet.create({
   root: { flex: 1, maxWidth: 560, width: '100%', alignSelf: 'center' },
+  hudRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   hud: { flexDirection: 'row', alignItems: 'center', gap: space[3], alignSelf: 'flex-start' },
   trophy: {
     width: 34,

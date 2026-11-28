@@ -1,5 +1,5 @@
 import { memo, useEffect } from 'react';
-import { StyleSheet } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withDelay, withSequence, withTiming } from 'react-native-reanimated';
 import type { RenderTile } from '../../presentation/frames';
 import { alpha, cellOffset, duration, easing, PULSE_SCALE, SPAWN_FROM, tileMaterial } from '../../theme';
@@ -12,6 +12,8 @@ interface Props {
   /** Snap instead of sliding (undo, new game, restore). */
   snap: boolean;
   reduceMotion: boolean;
+  /** Aurora armed: outline the tile as something that can be picked. */
+  target?: boolean;
 }
 
 /**
@@ -23,7 +25,7 @@ interface Props {
  * delayed on the UI thread to the resolve moment, so it lands exactly when the slide
  * arrives however busy the JS thread is. The resolved frame that follows is identical.
  */
-export const AnimatedTile = memo(function AnimatedTile({ tile, tileSide, cellGap, snap, reduceMotion }: Props) {
+export const AnimatedTile = memo(function AnimatedTile({ tile, tileSide, cellGap, snap, reduceMotion, target = false }: Props) {
   const targetX = cellOffset(tile.cell.col, tileSide, cellGap);
   const targetY = cellOffset(tile.cell.row, tileSide, cellGap);
   const x = useSharedValue(targetX);
@@ -142,10 +144,14 @@ export const AnimatedTile = memo(function AnimatedTile({ tile, tileSide, cellGap
           <NumberTile value={tile.next} side={tileSide} />
         </Animated.View>
       ) : null}
+      {/* Drawn inside the tile itself so it can never end up beneath it. */}
+      {target && !tile.under ? <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.target, { borderRadius: r, borderColor: alpha(m.number, 0.9) }]} /> : null}
     </Animated.View>
   );
 });
 
 const styles = StyleSheet.create({
   tile: { position: 'absolute', left: 0, top: 0 },
+  // Outlined in the tile's own numeral colour, so it reads on dark and light tiles alike.
+  target: { borderWidth: 2.5, borderStyle: 'dashed', backgroundColor: 'rgba(145,244,218,0.14)', boxShadow: '0 0 12px rgba(145,244,218,0.7)' },
 });
