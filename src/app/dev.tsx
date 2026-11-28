@@ -23,11 +23,12 @@ export default function Dev() {
 }
 
 function DevLink() {
-  const p = useLocalSearchParams<{ preset?: string; screen?: string; lang?: string; moves?: string; reset?: string; pad?: string; rm?: string; seed?: string; burst?: string; undo?: string; sfxlog?: string; daily?: string; charge?: string; gc?: string; still?: string; state?: string }>();
+  const p = useLocalSearchParams<{ preset?: string; screen?: string; lang?: string; moves?: string; reset?: string; pad?: string; rm?: string; seed?: string; burst?: string; undo?: string; sfxlog?: string; daily?: string; charge?: string; gc?: string; still?: string; state?: string; theme?: string }>();
   useEffect(() => {
     const s = useAppStore.getState();
     if (p.lang === 'en' || p.lang === 'vi') s.updateSettings({ language: p.lang });
     if (p.pad) s.updateSettings({ directionPad: p.pad === '1' });
+    if (p.theme === 'arcade' || p.theme === 'aurora' || p.theme === 'sunset') s.updateSettings({ theme: p.theme });
     if (p.rm) s.updateSettings({ reduceMotion: p.rm === '1' });
     if (p.reset === 'stats') useAppStore.setState({ stats: emptyStats(), onboarding: { hintMoves: 0 } });
     if (p.seed) setRng(scriptedRng([0, 0.5]));
@@ -72,7 +73,12 @@ function DevLink() {
     const target = screen === 'help' ? '/game?help=1' : screen === 'game' ? '/game' : screen === 'stats' ? '/stats' : screen === 'settings' ? '/settings' : screen === 'preview' ? '/preview' : screen === 'missions' ? '/?missions=1' : screen === 'result' ? '/?result=1' : screen === 'result-share' ? '/?result=share' : '/';
     // Start from a clean stack: a cold launch may already have pushed the game under this link,
     // and a second mounted board would play every sound twice.
-    if (router.canDismiss()) router.dismissAll();
+    // Only when there is something to dismiss: dismissAll on a lone screen reports POP_TO_TOP.
+    try {
+      if (router.canDismiss()) router.dismissAll();
+    } catch {
+      // ignore: nothing to dismiss
+    }
     router.replace(target);
     if (p.moves && target.startsWith('/game')) {
       // Moves are fed through the store after the board mounts, spaced like quick swipes.
@@ -81,7 +87,7 @@ function DevLink() {
       // undo=1: undo 50 ms after the last move, i.e. in the middle of its slide.
       if (p.undo) setTimeout(() => useAppStore.getState().undo(), 700 + (list.length - 1) * (p.burst ? 40 : 260) + 50);
     }
-  }, [p.preset, p.screen, p.lang, p.moves, p.reset, p.pad, p.rm, p.seed, p.burst, p.undo, p.sfxlog, p.daily, p.charge, p.gc, p.still, p.state]);
+  }, [p.preset, p.screen, p.lang, p.moves, p.reset, p.pad, p.rm, p.seed, p.burst, p.undo, p.sfxlog, p.daily, p.charge, p.gc, p.still, p.state, p.theme]);
   return <View />;
 }
 

@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { NumberTile } from '../components/NumberTile';
 import { ControlButton, IconButton, Label, PrimaryButton, SecondaryButton, Sticker, TextButton } from '../components/primitives';
 import { ScreenShell } from '../components/ScreenShell';
-import { keyTones, space, TILE_VALUES, type } from '../theme';
+import { keyTones, space, TILE_VALUES, type, themed } from '../theme';
 
 /** Dev-only design preview: every tile step and every button state. Not linked in production. */
 export default function Preview() {
@@ -51,9 +51,9 @@ export default function Preview() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: space[3] },
   tileCell: { padding: 2 },
   stack: { gap: space[3] },
   row: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
-});
+}));

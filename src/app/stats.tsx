@@ -8,7 +8,7 @@ import { gameCenterAvailable, showLeaderboard } from '../services/gameCenter';
 import { ScreenShell } from '../components/ScreenShell';
 import { formatNumber, useLanguage, useStrings } from '../i18n';
 import { useAppStore } from '../state/appStore';
-import { alpha, colors, fonts, keyTones, OUTLINE, shade, space, tabular, tileMaterial, type } from '../theme';
+import { alpha, colors, fonts, keyTones, OUTLINE, shade, space, tabular, tileMaterial, type, themed } from '../theme';
 
 export default function Stats() {
   const t = useStrings();
@@ -86,7 +86,7 @@ function Card({ value, label, stat, note, tile }: { value: number; label: string
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   trophy: {
     padding: space[5],
     paddingTop: space[4],
@@ -115,4 +115,4 @@ const styles = StyleSheet.create({
   emptyTiles: { flexDirection: 'row', gap: space[3], marginBottom: space[4] },
   centerText: { textAlign: 'center' },
   emptyCta: { alignSelf: 'stretch', marginTop: space[5] },
-});
+}));

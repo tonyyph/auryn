@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 import type { Direction } from '../../engine';
 import { useStrings } from '../../i18n';
-import { alpha, colors, keyTones, space } from '../../theme';
+import { alpha, colors, keyTones, space, themed } from '../../theme';
 import { IconButton } from '../primitives';
 import { AuroraKey } from './AuroraKey';
 
@@ -59,10 +59,10 @@ export function DirectionPad({ onMove }: { onMove: (d: Direction) => void }) {
 
 export const PAD_HEIGHT = 58;
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   row: { flexDirection: 'row', gap: space[2] },
   pipSlot: { position: 'absolute', top: 7, right: 8 },
   pip: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.text.celebration, boxShadow: `0 0 6px ${alpha(colors.aurora.champagne, 0.9)}` },
   pad: { height: PAD_HEIGHT, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: space[3] },
   padMid: { flexDirection: 'row', gap: space[3] },
-});
+}));

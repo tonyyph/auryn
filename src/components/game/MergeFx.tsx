@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming, type SharedValue } from 'react-native-reanimated';
 import { useAppStore } from '../../state/appStore';
 import { useReduceMotion } from '../../state/environment';
-import { alpha, cellOffset, colors, duration, tileMaterial } from '../../theme';
+import { alpha, cellOffset, colors, duration, tileMaterial, themed } from '../../theme';
 import { NumberTile } from '../NumberTile';
 
 interface Burst {
@@ -138,11 +138,11 @@ function Spark({ p, angle, reach, size, color }: { p: SharedValue<number>; angle
   return <Animated.View style={[styles.spark, { width: size, height: size, left: -size / 2, top: -size / 2, borderRadius: size / 2, backgroundColor: color }, style]} />;
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   layer: { zIndex: 3 },
   origin: { position: 'absolute', width: 0, height: 0 },
   flash: { position: 'absolute', backgroundColor: '#FFFFFF' },
   ghost: { position: 'absolute' },
   ring: { position: 'absolute', borderWidth: 2 },
   spark: { position: 'absolute' },
-});
+}));

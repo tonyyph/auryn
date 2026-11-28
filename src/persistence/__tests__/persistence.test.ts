@@ -123,11 +123,17 @@ describe('schema', () => {
   it('settings fall back per field', () => {
     expect(parseSettings({ sound: false, language: 'fr', haptics: 1 }, 'vi')).toEqual({
       sound: false,
+      theme: 'arcade',
       haptics: true,
       reduceMotion: false,
       directionPad: false,
       language: 'vi',
     });
+  });
+
+  it('keeps a saved theme and drops an unknown one', () => {
+    expect(parseSettings({ theme: 'aurora' }, 'en').theme).toBe('aurora');
+    expect(parseSettings({ theme: 'neon' }, 'en').theme).toBe('arcade');
   });
 });
 

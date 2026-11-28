@@ -6,7 +6,7 @@ import { formatNumber, useLanguage, useStrings } from '../i18n';
 import { missionName } from '../presentation/missions';
 import { useAppStore } from '../state/appStore';
 import { useReduceMotion } from '../state/environment';
-import { alpha, colors, easing, fonts, keyTones, slab, space, type } from '../theme';
+import { alpha, colors, easing, fonts, keyTones, slab, space, type, themed } from '../theme';
 import { Overlay } from './Overlay';
 import { PrimaryButton } from './primitives';
 
@@ -93,7 +93,7 @@ export function MissionToast() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   grabber: { alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: colors.border.default, marginTop: -space[2] },
   list: { gap: space[2] },
   row: { flexDirection: 'row', alignItems: 'center', gap: space[3], padding: space[3], borderRadius: 16, backgroundColor: alpha(colors.surface.raised, 0.8), borderWidth: 1, borderColor: colors.border.subtle },
@@ -111,4 +111,4 @@ const styles = StyleSheet.create({
   toast: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 14, backgroundColor: keyTones.gold.bottom, boxShadow: `${slab(3, keyTones.gold.depth)}, 0 10px 24px ${alpha(colors.aurora.champagne, 0.35)}`, alignItems: 'center', maxWidth: 320 },
   toastEyebrow: { fontFamily: fonts.display, fontSize: 10, letterSpacing: 1.2, color: keyTones.gold.text },
   toastText: { fontFamily: fonts.bold, fontSize: 13, color: keyTones.gold.text },
-});
+}));

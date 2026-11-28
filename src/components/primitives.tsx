@@ -3,17 +3,17 @@ import type { ReactNode } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { feedback } from '../feedback/feedback';
-import { alpha, colors, duration, fonts, keyTones, MIN_TOUCH, OUTLINE, radius, space, spring, type, type KeyTone } from '../theme';
+import { alpha, colors, duration, fonts, keyTones, MIN_TOUCH, OUTLINE, radius, skin, space, spring, STROKE, themed, type, type KeyTone } from '../theme';
 import { Icon, type IconName } from './Icon';
 
-/** Width of the cartoon outline around game objects. */
-export const STROKE = 2.5;
+/** Width of the cartoon outline around game objects (0 when the skin has none). */
+export { STROKE } from '../theme';
 
 /**
  * Game type: a hard drop shadow under display text, in a darker shade of what it sits on.
  * Reads as a stroke at a glance, and keeps white labels legible on bright faces.
  */
-export const dropText = (color: string = OUTLINE, y = 2): TextStyle => ({ textShadowColor: color, textShadowOffset: { width: 0, height: y }, textShadowRadius: 0.5 });
+export const dropText = (color?: string, y = 2): TextStyle => (skin().drop ? { textShadowColor: color ?? OUTLINE, textShadowOffset: { width: 0, height: y }, textShadowRadius: 0.5 } : {});
 
 /** Kept for call sites that want a quiet top highlight on a flat surface. */
 export function LuminousEdge({ strength = 0.22, inset = 16 }: { strength?: number; inset?: number }) {
@@ -119,9 +119,9 @@ export function Key({ label, onPress, tone = keyTones.ink, disabled, height = 56
 }
 
 /** Label for a game button: display type, the tone's colour, a drop in the tone's depth. */
-export function KeyLabel({ text, tone, size = 16, style, lines = 1 }: { text: string; tone: KeyTone; size?: number; style?: StyleProp<TextStyle>; lines?: number }) {
+export function KeyLabel({ text, tone, size = 16, style, lines = 1, fit = false }: { text: string; tone: KeyTone; size?: number; style?: StyleProp<TextStyle>; lines?: number; fit?: boolean }) {
   return (
-    <Text style={[styles.keyLabel, { color: tone.text, fontSize: size, lineHeight: Math.round(size * 1.3) }, dropText(tone.depth), style]} numberOfLines={lines} maxFontSizeMultiplier={1.3}>
+    <Text style={[styles.keyLabel, { color: tone.text, fontSize: size, lineHeight: Math.round(size * 1.3) }, dropText(tone.depth), style]} numberOfLines={lines} adjustsFontSizeToFit={fit} minimumFontScale={0.6} maxFontSizeMultiplier={1.3}>
       {text}
     </Text>
   );
@@ -233,7 +233,7 @@ export function Label({ children, color }: { children: ReactNode; color?: string
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   edge: { position: 'absolute', top: 0, height: StyleSheet.hairlineWidth * 2 },
   surface: {
     borderWidth: STROKE,
@@ -258,7 +258,7 @@ const styles = StyleSheet.create({
   slab: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, borderWidth: STROKE, borderColor: OUTLINE },
   face: { overflow: 'hidden' },
   faceStroke: { borderWidth: STROKE, borderColor: OUTLINE },
-  shine: { position: 'absolute', top: STROKE + 2, left: STROKE + 5, right: STROKE + 5, height: '36%', backgroundColor: 'rgba(255,255,255,0.26)' },
+  shine: { position: 'absolute', top: STROKE + 2, left: STROKE + 5, right: STROKE + 5, height: '36%', backgroundColor: `rgba(255,255,255,${skin().shine})` },
   pressShade: { backgroundColor: '#000' },
   keyContent: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space[4] },
   keyLabel: { fontFamily: fonts.display, letterSpacing: 0.4 },
@@ -291,5 +291,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  badgeText: { fontFamily: fonts.display, fontSize: 11, color: '#FFFFFF', ...dropText(OUTLINE, 1) },
-});
+  badgeText: { fontFamily: fonts.display, fontSize: 11, color: '#FFFFFF', ...dropText(undefined, 1) },
+}));

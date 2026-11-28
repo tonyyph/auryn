@@ -1,3 +1,4 @@
+import { SKIN_IDS, type SkinId } from '../theme/skins';
 import { AURORA_MAX, dailyKeyOf, missionById, type MissionsState, dayNumber, emptyStats, type Board, type DailyResult, type Session, type Stats, type Tile } from '../engine';
 
 export const SCHEMA_VERSION = 1;
@@ -88,6 +89,8 @@ export interface Settings {
   language: Language;
   /** Shows a four-way pad under the board for players who prefer buttons to swipes. */
   directionPad: boolean;
+  /** The look: materials only, never rules or layout. */
+  theme: SkinId;
 }
 
 export const defaultSettings = (language: Language): Settings => ({
@@ -96,6 +99,7 @@ export const defaultSettings = (language: Language): Settings => ({
   reduceMotion: false,
   language,
   directionPad: false,
+  theme: 'arcade',
 });
 
 export function parseSettings(x: unknown, fallbackLanguage: Language): Settings {
@@ -108,6 +112,7 @@ export function parseSettings(x: unknown, fallbackLanguage: Language): Settings 
     reduceMotion: bool('reduceMotion'),
     directionPad: bool('directionPad'),
     language: x.language === 'en' || x.language === 'vi' ? x.language : base.language,
+    theme: SKIN_IDS.includes(x.theme as SkinId) ? (x.theme as SkinId) : base.theme,
   };
 }
 

@@ -5,7 +5,7 @@ import type { DailyResult } from '../engine';
 import { gameCenterAvailable, LEADERBOARDS, showLeaderboard } from '../services/gameCenter';
 import { formatNumber, useLanguage, useStrings } from '../i18n';
 import { useReduceMotion } from '../state/environment';
-import { slab, alpha, colors, fonts, keyTones, space, tabular, type, type KeyTone } from '../theme';
+import { slab, alpha, colors, fonts, keyTones, space, tabular, type, type KeyTone, themed } from '../theme';
 import { Icon } from './Icon';
 import { NumberTile } from './NumberTile';
 import { shareFromDaily } from '../presentation/share';
@@ -253,7 +253,7 @@ export function HowToPlaySheet({ onClose }: { onClose: () => void }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   titleBlock: { gap: space[2], alignItems: 'flex-start' },
   center: { alignItems: 'center' },
   rowCenter: { flexDirection: 'row', justifyContent: 'center', flexWrap: 'wrap' },
@@ -309,4 +309,4 @@ const styles = StyleSheet.create({
     borderTopWidth: 2,
     borderTopColor: 'rgba(0,0,0,0.45)',
   },
-});
+}));

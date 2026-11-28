@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
-import { colors, keyTones } from '../colors';
+import { colors } from '../colors';
+import { SKIN_IDS, SKINS } from '../skins';
 import { BOARD_MAX, computeGameLayout } from '../layout';
 import { TILE_VALUES, tileFontSize, tileMaterial } from '../tiles';
 
@@ -22,8 +23,8 @@ const contrast = (a: string, b: string) => {
 };
 
 describe('tile palette', () => {
-  it.each(TILE_VALUES)('tile %i number contrast ≥ 4.5:1 against both gradient stops', (v) => {
-    const m = tileMaterial(v);
+  it.each(SKIN_IDS.flatMap((id) => TILE_VALUES.map((v) => [id, v] as const)))('%s tile %i number contrast ≥ 4.5:1 against both gradient stops', (id, v) => {
+    const m = SKINS[id].tiles[v];
     expect(contrast(m.number, m.top)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(m.number, m.bottom)).toBeGreaterThanOrEqual(4.5);
   });
@@ -71,7 +72,7 @@ describe('text colours', () => {
   });
 
   // Key labels are large bold display type (WCAG AA large text: 3:1), and also carry a drop shadow.
-  it.each(Object.entries(keyTones).filter(([k]) => k !== 'disabled'))('%s keycap label ≥ 3:1 on both face stops', (_n, tone) => {
+  it.each(SKIN_IDS.flatMap((id) => Object.entries(SKINS[id].tones).filter(([k]) => k !== 'disabled').map(([k, tone]) => [`${id} ${k}`, tone] as const)))('%s keycap label ≥ 3:1 on both face stops', (_n, tone) => {
     expect(contrast(tone.text, tone.top)).toBeGreaterThanOrEqual(3);
     expect(contrast(tone.text, tone.bottom)).toBeGreaterThanOrEqual(3);
   });

@@ -12,7 +12,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { useEnvironment, useReduceMotion } from '../state/environment';
-import { colors } from '../theme';
+import { colors, skin } from '../theme';
 
 const PRIMARY = require('../../assets/aurora/primary.png');
 const SECONDARY = require('../../assets/aurora/secondary.png');
@@ -69,12 +69,14 @@ export function AuroraBackground({ calm = false }: { calm?: boolean }) {
     );
   }, [flare, flareO, reduceMotion]);
 
+  // Read once per render: a skin change re-renders this (the root keys it by skin).
+  const ribbons = skin().auroraOpacity;
   const primary = useAnimatedStyle(() => ({
-    opacity: (0.88 + glow.get() * 0.12) * (1 - dim.get() * 0.32),
+    opacity: (0.88 + glow.get() * 0.12) * (1 - dim.get() * 0.32) * ribbons,
     transform: [{ translateX: -14 + drift1.get() * 28 }, { translateY: -6 + drift1.get() * 12 }, { scale: 1.02 + drift2.get() * 0.04 }],
   }));
   const secondary = useAnimatedStyle(() => ({
-    opacity: (0.95 - glow.get() * 0.15) * (1 - dim.get() * 0.25),
+    opacity: (0.95 - glow.get() * 0.15) * (1 - dim.get() * 0.25) * ribbons,
     transform: [{ translateX: 12 - drift2.get() * 24 }, { translateY: 8 - drift1.get() * 10 }, { scale: 1.03 + drift1.get() * 0.03 }],
   }));
   const flareStyle = useAnimatedStyle(() => ({ opacity: flareO.get() }));
@@ -86,7 +88,7 @@ export function AuroraBackground({ calm = false }: { calm?: boolean }) {
 
   return (
     <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.root]}>
-      <LinearGradient colors={['#3B2394', '#24307F', '#141C52']} locations={[0, 0.5, 1]} style={StyleSheet.absoluteFill} />
+      <LinearGradient colors={skin().sky} locations={[0, 0.5, 1]} style={StyleSheet.absoluteFill} />
       <Animated.View style={[styles.layer, frame, primary]}>
         <Image source={PRIMARY} style={styles.fill} resizeMode="stretch" />
       </Animated.View>

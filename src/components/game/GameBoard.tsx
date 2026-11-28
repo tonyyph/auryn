@@ -13,7 +13,7 @@ import { TurnController } from '../../presentation/turnController';
 import { useAppStore, type BoardTransition } from '../../state/appStore';
 import { useReduceMotion } from '../../state/environment';
 import { announce, watchScreenReader } from '../../state/screenReader';
-import { alpha, cellOffset, colors, duration, easing, OUTLINE, radius, tileMaterial, type GameLayout } from '../../theme';
+import { alpha, cellOffset, colors, duration, easing, OUTLINE, radius, tileMaterial, type GameLayout, skin, themed } from '../../theme';
 import { AnimatedTile } from './AnimatedTile';
 import { MergeFx } from './MergeFx';
 import { directionFromPan } from './swipe';
@@ -277,7 +277,7 @@ function EmptyCell({ x, y, side }: { x: number; y: number; side: number }) {
   const r = Math.min(radius.cell, side * 0.2);
   return (
     <View style={[styles.cell, { left: x, top: y, width: side, height: side, borderRadius: r }]}>
-      <LinearGradient colors={['#151A4E', '#1F2766']} style={[StyleSheet.absoluteFill, { borderRadius: r }]} />
+      <LinearGradient colors={[skin().cell.top, skin().cell.bottom]} style={[StyleSheet.absoluteFill, { borderRadius: r }]} />
     </View>
   );
 }
@@ -325,7 +325,7 @@ function GlowLayer({ color, fadeIn }: { color: string; fadeIn: boolean }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   glow: { position: 'absolute' },
   flash: { borderRadius: radius.board, borderWidth: 2 },
   // Aurora targets: every tile outlined in light, waiting to be picked.
@@ -354,4 +354,4 @@ const styles = StyleSheet.create({
     borderBottomColor: 'rgba(255,255,255,0.12)',
     overflow: 'hidden',
   },
-});
+}));

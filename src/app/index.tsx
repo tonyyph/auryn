@@ -8,18 +8,16 @@ import { homeIntro } from '../components/home/intro';
 import { MergeHero } from '../components/home/MergeHero';
 import { Icon, type IconName } from '../components/Icon';
 import { MissionsSheet, useMissionCount } from '../components/missions';
-import { Badge, dropText, Key, KeyLabel, Ribbon, Sticker, STROKE, Surface, TextButton } from '../components/primitives';
+import { Badge, dropText, IconButton, Key, KeyLabel, Ribbon, Sticker, STROKE, Surface } from '../components/primitives';
 import { Shimmer } from '../components/Shimmer';
 import { dailyKeyOf, dateKey, dayNumber, isGameOver, maxTile, previousKey } from '../engine';
 import { formatNumber, useLanguage, useStrings } from '../i18n';
 import { useAppStore } from '../state/appStore';
 import { useReduceMotion } from '../state/environment';
-import { alpha, easing, fonts, keyTones, OUTLINE, space, tabular, type, type KeyTone } from '../theme';
+import { alpha, easing, fonts, keyTones, OUTLINE, space, tabular, type, type KeyTone, skin, themed } from '../theme';
 
 let launchedIntoGame = false;
 
-/** Each logo letter wears its own aurora colour, like a game title. */
-const LOGO_COLORS = ['#7CF3D0', '#78D9F5', '#FFD25A', '#C69BFF', '#FF8FB8'];
 const LOGO_TILT = [-7, 4, -3, 6, -5];
 
 /**
@@ -105,7 +103,7 @@ export default function Home() {
       >
         <View style={[styles.column, { width: contentW }]}>
           <Animated.View entering={enter(0)}>
-            <TopBar today={today} />
+            <TopBar today={today} onSettings={() => router.push('/settings')} />
           </Animated.View>
 
           <View style={[styles.hero, compact && styles.heroCompact]}>
@@ -138,22 +136,21 @@ export default function Home() {
           </View>
 
           <Animated.View entering={enter(3)} style={[styles.actions, compact && styles.actionsCompact]}>
-            <PlayButton
-              compact={compact}
-              width={contentW}
-              label={inProgress ? t.home.resume : t.home.play}
-              meta={inProgress ? t.home.resumeMeta(formatNumber(board.score, lang), formatNumber(maxTile(board), lang)) : t.home.freshMeta}
-              onPress={() => {
-                // A finished run can't be continued: start the fresh board the label promises.
-                if (isGameOver(useAppStore.getState().session.board)) useAppStore.getState().newGame();
-                router.push('/game');
-              }}
-            />
-            {inProgress ? (
-              <View style={styles.newRun}>
-                <TextButton label={t.home.newGame} icon="plus" onPress={() => setConfirmNew(true)} />
-              </View>
-            ) : null}
+            <View style={styles.playRow}>
+              <PlayButton
+                compact={compact}
+                width={inProgress ? contentW - 74 - space[3] : contentW}
+                label={inProgress ? t.home.resume : t.home.play}
+                meta={inProgress ? t.home.resumeMeta(formatNumber(board.score, lang), formatNumber(maxTile(board), lang)) : t.home.freshMeta}
+                onPress={() => {
+                  // A finished run can't be continued: start the fresh board the label promises.
+                  if (isGameOver(useAppStore.getState().session.board)) useAppStore.getState().newGame();
+                  router.push('/game');
+                }}
+              />
+              {/* New run sits beside Play as a smaller key, only when there is a run to replace. */}
+              {inProgress ? <NewRunKey compact={compact} label={t.home.newGame} onPress={() => setConfirmNew(true)} /> : null}
+            </View>
             <DailyCard
               compact={compact}
               width={contentW}
@@ -169,7 +166,6 @@ export default function Home() {
             <DockButton icon="trophy" label={t.home.statistics} tone={keyTones.gold} onPress={() => router.push('/stats')} />
             <MissionsDockButton onPress={() => setMissionsOpen(true)} />
             <DockButton icon="help" label={t.home.howToPlay} tone={keyTones.blue} onPress={() => setHowTo(true)} />
-            <DockButton icon="settings" label={t.home.settings} tone={keyTones.ink} onPress={() => router.push('/settings')} />
           </Animated.View>
         </View>
       </ScrollView>
@@ -195,6 +191,19 @@ export default function Home() {
   );
 }
 
+/** "New run" beside Play: a square key with a plus and a short label. */
+function NewRunKey({ label, onPress, compact }: { label: string; onPress: () => void; compact: boolean }) {
+  const tone = keyTones.blue;
+  const { fontScale } = useWindowDimensions();
+  const h = Math.round((compact ? 68 : 80) + (Math.min(fontScale, 1.4) - 1) * 70);
+  return (
+    <Key label={label} onPress={onPress} tone={tone} height={h} depth={9} radius={22} style={styles.newRunKey} contentStyle={styles.newRunContent}>
+      <Icon name="plus" size={24} color={tone.text} />
+      <KeyLabel text={label} tone={tone} size={10.5} lines={2} style={styles.newRunLabel} />
+    </Key>
+  );
+}
+
 /** Resource bar: an outlined dark capsule with its icon in a coin that pokes out on the left. */
 function ResourceBar({ icon, coin, label, value, a11y }: { icon: React.ReactNode; coin: string; label: string; value: string; a11y: string }) {
   return (
@@ -212,7 +221,7 @@ function ResourceBar({ icon, coin, label, value, a11y }: { icon: React.ReactNode
   );
 }
 
-function TopBar({ today }: { today: string }) {
+function TopBar({ today, onSettings }: { today: string; onSettings: () => void }) {
   const t = useStrings();
   const lang = useLanguage();
   const best = useAppStore((s) => s.stats.bestScore);
@@ -238,6 +247,8 @@ function TopBar({ today }: { today: string }) {
         value={String(streak)}
         a11y={t.daily.streakLabel(streak)}
       />
+      <View style={styles.topSpacer} />
+      <IconButton icon="settings" label={t.home.settings} onPress={onSettings} size={44} />
     </View>
   );
 }
@@ -251,7 +262,8 @@ function LogoLetter({ ch, index, size }: { ch: string; index: number; size: numb
         type.logo,
         styles.logoLetter,
         {
-          color: LOGO_COLORS[index % LOGO_COLORS.length],
+          // Each letter wears the skin's colour for it; without one, white with a mint accent.
+          color: skin().logo?.[index % 5] ?? (index === 2 ? '#91F4DA' : '#F1F5FF'),
           fontSize: size,
           lineHeight: Math.round(size * 1.25),
           transform: [{ rotate: `${LOGO_TILT[index % LOGO_TILT.length]}deg` }, { translateY: index % 2 ? 3 : -2 }],
@@ -274,8 +286,8 @@ function PlayButton({ width, label, meta, onPress, compact }: { width: number; l
         <Icon name="play" size={24} color={tone.bottom} />
       </View>
       <View style={styles.flex}>
-        <KeyLabel text={label} tone={tone} size={30} style={styles.upper} />
-        <Text style={[styles.playMeta, dropText(tone.depth, 1.5)]} numberOfLines={2} maxFontSizeMultiplier={1.3}>
+        <KeyLabel text={label} tone={tone} size={compact ? 24 : 30} style={styles.upper} fit />
+        <Text style={[styles.playMeta, dropText(tone.depth, 1.5)]} numberOfLines={fontScale > 1.25 ? 2 : 1} adjustsFontSizeToFit minimumFontScale={0.75} maxFontSizeMultiplier={1.3}>
           {meta}
         </Text>
       </View>
@@ -358,103 +370,109 @@ function MissionsDockButton({ onPress }: { onPress: () => void }) {
   return <DockButton icon="daily" label={t.home.missions} tone={keyTones.blue} onPress={onPress} badge={done < total ? t.missions.pill(done, total) : null} />;
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1 },
-  scroll: { flexGrow: 1, alignItems: 'center' },
-  column: { flexGrow: 1 },
-  flex: { flex: 1 },
-  upper: { textTransform: 'uppercase' },
-  topBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: 44, paddingLeft: 12 },
-  resource: { justifyContent: 'center' },
-  resourceBar: {
-    marginLeft: 0,
-    paddingLeft: 30,
-    paddingRight: 14,
-    height: 38,
-    minWidth: 104,
-    borderRadius: 19,
-    backgroundColor: alpha('#0B0F2E', 0.72),
-    borderWidth: STROKE,
-    borderColor: OUTLINE,
-    justifyContent: 'center',
-  },
-  resourceLabel: { fontFamily: fonts.bold, fontSize: 10, lineHeight: 12, color: '#B9C3F5' },
-  resourceValue: { fontFamily: fonts.display, fontSize: 15, lineHeight: 19, color: '#FFFFFF', ...tabular },
-  coin: {
-    position: 'absolute',
-    left: -12,
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    borderWidth: STROKE,
-    borderColor: OUTLINE,
-    alignItems: 'center',
-    justifyContent: 'center',
-    boxShadow: `0 3px 0 0 ${OUTLINE}`,
-  },
-  flame: { fontSize: 19 },
-  hero: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: space[3] },
-  heroCompact: { paddingVertical: space[1] },
-  titleBlock: { alignItems: 'center' },
-  logo: { flexDirection: 'row', alignItems: 'center' },
-  logoLetter: { marginHorizontal: 1, textShadowColor: OUTLINE, textShadowOffset: { width: 0, height: 5 }, textShadowRadius: 0.5 },
-  tagRibbon: { marginTop: -4, transform: [{ rotate: '-2deg' }] },
-  heroPanelWrap: { alignSelf: 'stretch', marginTop: space[6], paddingTop: 14 },
-  heroPanelCompact: { marginTop: space[2] },
-  heroInnerCompact: { paddingTop: 20, paddingBottom: 6 },
-  actionsCompact: { gap: space[2], marginTop: 0 },
-  dockCompact: { marginTop: space[3] },
-  heroPanel: { alignSelf: 'stretch' },
-  heroInner: { paddingTop: 26, paddingBottom: 14, alignItems: 'center', gap: space[2] },
-  panelRibbon: { position: 'absolute', top: 0, alignSelf: 'center' },
-  hint: { fontFamily: fonts.bold, fontSize: 14, color: '#FFFFFF' },
-  actions: { gap: space[3], alignItems: 'center', marginTop: space[2] },
-  playContent: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start', gap: space[4], paddingHorizontal: space[5] },
-  playIcon: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: '#FFFFFF',
-    borderWidth: STROKE,
-    borderColor: OUTLINE,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingLeft: 3,
-  },
-  playMeta: { fontFamily: fonts.bold, fontSize: 13, lineHeight: 17, color: '#E9FFEF', ...tabular },
-  newRun: { marginTop: -space[2], marginBottom: -space[2] },
-  dailyContent: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start', gap: space[3], paddingHorizontal: space[3] },
-  calendar: {
-    width: 44,
-    height: 44,
-    borderRadius: 14,
-    backgroundColor: keyTones.gold.top,
-    borderWidth: STROKE,
-    borderColor: OUTLINE,
-    alignItems: 'center',
-    justifyContent: 'center',
-    transform: [{ rotate: '-6deg' }],
-  },
-  dailyLine: { fontFamily: fonts.bold, fontSize: 12.5, lineHeight: 16, color: '#F1E8FF' },
-  dailyGo: {
-    borderRadius: 14,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    minHeight: 34,
-    minWidth: 64,
-    maxWidth: 112,
-    backgroundColor: keyTones.gold.bottom,
-    borderWidth: STROKE,
-    borderColor: OUTLINE,
-    alignItems: 'center',
-    justifyContent: 'center',
-    boxShadow: `0 3px 0 0 ${OUTLINE}`,
-  },
-  limitTag: { position: 'absolute', top: -12, right: 16 },
-  dailyGoText: { fontFamily: fonts.display, fontSize: 13, color: keyTones.gold.text, textAlign: 'center', textTransform: 'uppercase' },
-  dock: { flexDirection: 'row', justifyContent: 'space-between', marginTop: space[5] },
-  dockItem: { width: '22%', alignItems: 'center', gap: 6 },
-  dockKey: { alignSelf: 'stretch' },
-  dockBadge: { top: -8, right: -6 },
-  dockLabel: { fontFamily: fonts.display, fontSize: 11, color: '#FFFFFF', textTransform: 'uppercase', letterSpacing: 0.3 },
-});
+const styles = themed(() =>
+  StyleSheet.create({
+    root: { flex: 1 },
+    scroll: { flexGrow: 1, alignItems: 'center' },
+    column: { flexGrow: 1 },
+    flex: { flex: 1 },
+    upper: { textTransform: 'uppercase' },
+    topBar: { flexDirection: 'row', alignItems: 'center', gap: space[5], minHeight: 48, paddingLeft: 12 },
+    topSpacer: { flex: 1 },
+    resource: { justifyContent: 'center' },
+    resourceBar: {
+      marginLeft: 0,
+      paddingLeft: 30,
+      paddingRight: 14,
+      height: 38,
+      minWidth: 104,
+      borderRadius: 19,
+      backgroundColor: alpha('#0B0F2E', 0.72),
+      borderWidth: STROKE,
+      borderColor: OUTLINE,
+      justifyContent: 'center',
+    },
+    resourceLabel: { fontFamily: fonts.bold, fontSize: 10, lineHeight: 12, color: '#B9C3F5' },
+    resourceValue: { fontFamily: fonts.display, fontSize: 15, lineHeight: 19, color: '#FFFFFF', ...tabular },
+    coin: {
+      position: 'absolute',
+      left: -12,
+      width: 40,
+      height: 40,
+      borderRadius: 20,
+      borderWidth: STROKE,
+      borderColor: OUTLINE,
+      alignItems: 'center',
+      justifyContent: 'center',
+      boxShadow: `0 3px 0 0 ${OUTLINE}`,
+    },
+    flame: { fontSize: 19 },
+    hero: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: space[3] },
+    heroCompact: { paddingVertical: space[1] },
+    titleBlock: { alignItems: 'center' },
+    logo: { flexDirection: 'row', alignItems: 'center' },
+    logoLetter: { marginHorizontal: 1, textShadowColor: OUTLINE, textShadowOffset: { width: 0, height: 5 }, textShadowRadius: 0.5 },
+    tagRibbon: { marginTop: -4, transform: [{ rotate: '-2deg' }] },
+    heroPanelWrap: { alignSelf: 'stretch', marginTop: space[6], paddingTop: 14 },
+    heroPanelCompact: { marginTop: space[2] },
+    heroInnerCompact: { paddingTop: 20, paddingBottom: 6 },
+    actionsCompact: { gap: space[2], marginTop: 0 },
+    dockCompact: { marginTop: space[3] },
+    heroPanel: { alignSelf: 'stretch' },
+    heroInner: { paddingTop: 26, paddingBottom: 14, alignItems: 'center', gap: space[2] },
+    panelRibbon: { position: 'absolute', top: 0, alignSelf: 'center' },
+    hint: { fontFamily: fonts.bold, fontSize: 14, color: '#FFFFFF' },
+    actions: { gap: space[3], alignItems: 'center', marginTop: space[2] },
+    playContent: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start', gap: space[4], paddingHorizontal: space[5] },
+    playIcon: {
+      width: 48,
+      height: 48,
+      borderRadius: 24,
+      backgroundColor: '#FFFFFF',
+      borderWidth: STROKE,
+      borderColor: OUTLINE,
+      alignItems: 'center',
+      justifyContent: 'center',
+      paddingLeft: 3,
+    },
+    playMeta: { fontFamily: fonts.bold, fontSize: 13, lineHeight: 17, color: '#E9FFEF', ...tabular },
+    playRow: { flexDirection: 'row', gap: space[3], alignSelf: 'stretch' },
+    newRunKey: { width: 74 },
+    newRunContent: { paddingHorizontal: 4, gap: 4 },
+    newRunLabel: { textAlign: 'center', textTransform: 'uppercase' },
+    dailyContent: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start', gap: space[3], paddingHorizontal: space[3] },
+    calendar: {
+      width: 44,
+      height: 44,
+      borderRadius: 14,
+      backgroundColor: keyTones.gold.top,
+      borderWidth: STROKE,
+      borderColor: OUTLINE,
+      alignItems: 'center',
+      justifyContent: 'center',
+      transform: [{ rotate: '-6deg' }],
+    },
+    dailyLine: { fontFamily: fonts.bold, fontSize: 12.5, lineHeight: 16, color: '#F1E8FF' },
+    dailyGo: {
+      borderRadius: 14,
+      paddingHorizontal: 12,
+      paddingVertical: 7,
+      minHeight: 34,
+      minWidth: 64,
+      maxWidth: 112,
+      backgroundColor: keyTones.gold.bottom,
+      borderWidth: STROKE,
+      borderColor: OUTLINE,
+      alignItems: 'center',
+      justifyContent: 'center',
+      boxShadow: `0 3px 0 0 ${OUTLINE}`,
+    },
+    limitTag: { position: 'absolute', top: -12, right: 16 },
+    dailyGoText: { fontFamily: fonts.display, fontSize: 13, color: keyTones.gold.text, textAlign: 'center', textTransform: 'uppercase' },
+    dock: { flexDirection: 'row', justifyContent: 'space-between', marginTop: space[5] },
+    dockItem: { width: '29%', alignItems: 'center', gap: 6 },
+    dockKey: { alignSelf: 'stretch' },
+    dockBadge: { top: -8, right: -6 },
+    dockLabel: { fontFamily: fonts.display, fontSize: 11, color: '#FFFFFF', textTransform: 'uppercase', letterSpacing: 0.3 },
+  }),
+);

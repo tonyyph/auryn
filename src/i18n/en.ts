@@ -119,6 +119,15 @@ export const en = {
     resetConfirm: 'Wipe',
     cancel: 'Cancel',
     resetDone: 'Records wiped',
+    theme: 'THEME',
+    controls: 'SOUND & CONTROLS',
+    more: 'MORE',
+    themeA11y: (name: string, selected: boolean) => `${name} theme${selected ? ', selected' : ''}`,
+    themes: {
+      arcade: { name: 'Arcade', body: 'Bold outlines, bright keys' },
+      aurora: { name: 'Aurora', body: 'Night sky, soft and calm' },
+      sunset: { name: 'Sunset', body: 'Arcade in warm colours' },
+    },
   },
   aurora: {
     label: 'Light up',

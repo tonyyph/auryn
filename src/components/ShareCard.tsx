@@ -4,7 +4,7 @@ import { Image, StyleSheet, Text, View } from 'react-native';
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { formatNumber, useLanguage, useStrings } from '../i18n';
 import type { ShareData } from '../presentation/share';
-import { alpha, colors, fonts, keyTones, tabular, tileMaterial } from '../theme';
+import { alpha, colors, fonts, keyTones, tabular, tileMaterial, themed } from '../theme';
 import { BrandMark } from './Icon';
 import { NumberTile } from './NumberTile';
 
@@ -108,7 +108,7 @@ export const ShareCard = forwardRef<ComponentRef<typeof View>, { data: ShareData
   );
 });
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   // Square corners: a rounded card would export transparent corners, which some apps fill with white.
   card: { width: CARD_W, height: CARD_H, overflow: 'hidden', backgroundColor: colors.background.base, paddingHorizontal: 20, paddingTop: 18, paddingBottom: 18 },
   aurora: { position: 'absolute', left: -60, top: -140, width: CARD_W + 120, height: CARD_H + 40, opacity: 0.9 },
@@ -124,4 +124,4 @@ const styles = StyleSheet.create({
   cell: { position: 'absolute', borderRadius: 8, backgroundColor: colors.surface.cellTop },
   dare: { fontFamily: fonts.display, fontSize: 16, lineHeight: 21, color: colors.text.secondary, textAlign: 'center' },
   dareStrong: { fontSize: 20, lineHeight: 26, color: colors.aurora.mint },
-});
+}));

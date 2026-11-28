@@ -4,7 +4,7 @@ import { BackHandler, Pressable, ScrollView, StyleSheet, View } from 'react-nati
 import Animated, { FadeIn, FadeInDown, FadeOut, FadeOutDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useReduceMotion } from '../state/environment';
-import { colors, duration, easing, OUTLINE, radius, space } from '../theme';
+import { colors, duration, easing, OUTLINE, radius, space, themed } from '../theme';
 import { LinearGradient } from 'expo-linear-gradient';
 
 interface Props {
@@ -65,7 +65,7 @@ export function Overlay({ children, onDismiss, variant = 'modal', delay = 0 }: P
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   root: { zIndex: 50, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space[5] },
   rootSheet: { justifyContent: 'flex-end', paddingHorizontal: 0 },
   scrim: { backgroundColor: colors.scrim },
@@ -92,4 +92,4 @@ const styles = StyleSheet.create({
   content: { padding: space[6], gap: space[5] },
   rim: { borderWidth: 2, borderColor: colors.panel.rim, borderBottomColor: 'rgba(0,0,0,0.15)' },
   rimSheet: { borderTopLeftRadius: radius.sheet - 3, borderTopRightRadius: radius.sheet - 3 },
-});
+}));

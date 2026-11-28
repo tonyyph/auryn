@@ -7,7 +7,7 @@ import { feedback } from '../../feedback/feedback';
 import { useStrings } from '../../i18n';
 import { useAppStore } from '../../state/appStore';
 import { useReduceMotion } from '../../state/environment';
-import { alpha, colors, easing, fonts, keyTones, type KeyTone } from '../../theme';
+import { alpha, colors, easing, fonts, keyTones, type KeyTone, themed } from '../../theme';
 import { Icon } from '../Icon';
 import { Key } from '../primitives';
 
@@ -72,11 +72,11 @@ export function AuroraKey({ aiming, onPress }: { aiming: boolean; onPress: () =>
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   wrap: { flex: 1 },
   content: { gap: 6, paddingHorizontal: 10 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   label: { fontFamily: fonts.displayBold, fontSize: 11, letterSpacing: 0.6, textTransform: 'uppercase' },
   track: { alignSelf: 'stretch', height: 6, borderRadius: 3, backgroundColor: alpha('#000000', 0.35), overflow: 'hidden' },
   fill: { height: '100%', borderRadius: 3, overflow: 'hidden', boxShadow: `0 0 6px ${alpha(colors.aurora.cyan, 0.6)}` },
-});
+}));

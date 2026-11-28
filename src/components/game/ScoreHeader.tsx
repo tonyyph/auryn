@@ -6,7 +6,7 @@ import { isNewBest } from '../../engine';
 import { formatNumber, useLanguage, useStrings } from '../../i18n';
 import { useAppStore } from '../../state/appStore';
 import { useReduceMotion } from '../../state/environment';
-import { duration, easing, fonts, keyTones, OUTLINE, space, tabular, type KeyTone } from '../../theme';
+import { duration, easing, fonts, keyTones, OUTLINE, space, tabular, type KeyTone, themed } from '../../theme';
 import { Icon } from '../Icon';
 import { dropText, Sticker, STROKE } from '../primitives';
 
@@ -32,7 +32,7 @@ export function ScoreHeader() {
   return (
     <View style={styles.row}>
       <Counter label={t.game.score} tone={keyTones.blue} flex={1.35} a11y={`${t.game.score} ${shown}`}>
-        <Text style={[styles.value, dropText(keyTones.blue.depth, 2)]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} maxFontSizeMultiplier={1.15}>
+        <Text style={[styles.value, { color: keyTones.blue.text }, dropText(keyTones.blue.depth, 2)]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} maxFontSizeMultiplier={1.15}>
           {formatNumber(score, lang)}
         </Text>
         <ScoreDelta />
@@ -174,7 +174,7 @@ function ScoreDelta() {
 
 export const SCORE_HEADER_HEIGHT = 74;
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'flex-end', gap: space[3], minHeight: SCORE_HEADER_HEIGHT, paddingBottom: 5 },
   counter: { height: 64, borderRadius: 18, borderWidth: STROKE, borderColor: OUTLINE, paddingHorizontal: space[3], justifyContent: 'center' },
   counterFill: { borderRadius: 15 },
@@ -186,4 +186,4 @@ const styles = StyleSheet.create({
   stickerPos: { position: 'absolute', top: -16, right: -4 },
   delta: { position: 'absolute', right: 10, top: -18 },
   deltaText: { fontFamily: fonts.display, fontSize: 20, color: '#7CF3D0', ...tabular, ...dropText(OUTLINE, 2) },
-});
+}));

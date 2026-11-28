@@ -5,7 +5,7 @@ import { maxTile } from '../../engine';
 import { formatNumber, useLanguage, useStrings } from '../../i18n';
 import { useAppStore } from '../../state/appStore';
 import { useReduceMotion } from '../../state/environment';
-import { slab, alpha, colors, duration, easing, fonts, keyTones, shade, tileMaterial, type KeyTone } from '../../theme';
+import { slab, alpha, colors, duration, easing, fonts, keyTones, shade, tileMaterial, type KeyTone, themed } from '../../theme';
 import { NumberTile } from '../NumberTile';
 import { ladderSteps } from './ladder';
 
@@ -107,7 +107,7 @@ export function ComboCallout() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   ladder: { flexDirection: 'row', alignItems: 'center', height: 44 },
   rung: { flexDirection: 'row', alignItems: 'center' },
   link: { width: 8, height: 2, borderRadius: 1, marginHorizontal: 3, backgroundColor: colors.border.default },
@@ -130,4 +130,4 @@ const styles = StyleSheet.create({
   calloutLayer: { position: 'absolute', left: 0, right: 0, top: -36, alignItems: 'center', zIndex: 5 },
   callout: { paddingHorizontal: 14, paddingTop: 5, paddingBottom: 3, borderRadius: 12 },
   calloutText: { fontFamily: fonts.display, fontSize: 21, lineHeight: 28, letterSpacing: -0.3 },
-});
+}));

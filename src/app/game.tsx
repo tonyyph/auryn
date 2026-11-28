@@ -18,7 +18,7 @@ import { feedback } from '../feedback/feedback';
 import { useStrings } from '../i18n';
 import { HINT_MOVES, useAppStore } from '../state/appStore';
 import { triggerFlare, useEnvironment } from '../state/environment';
-import { colors, computeGameLayout, fonts, keyTones, space, type } from '../theme';
+import { colors, computeGameLayout, fonts, keyTones, space, type, themed } from '../theme';
 
 type Dialog = 'restart' | 'help' | null;
 
@@ -217,7 +217,7 @@ export default function Game() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   root: { flex: 1 },
   toast: { position: 'absolute', left: 0, right: 0, zIndex: 30 },
   scroll: { paddingBottom: space[8] },
@@ -228,4 +228,4 @@ const styles = StyleSheet.create({
   boardWrap: { alignItems: 'center' },
   aim: { color: colors.aurora.mint },
   hint: { textAlign: 'center', color: colors.text.secondary, minHeight: 18, fontFamily: fonts.bold },
-});
+}));

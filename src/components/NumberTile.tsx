@@ -1,7 +1,7 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { memo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { alpha, fonts, OUTLINE, radius, shade, tabular, tileFontSize, tileMaterial } from '../theme';
+import { alpha, fonts, OUTLINE, radius, shade, tabular, tileFontSize, tileMaterial, STROKE, themed } from '../theme';
 import { Icon } from './Icon';
 
 /** Height of the solid slab under a tile face, as a share of the tile side. */
@@ -19,7 +19,7 @@ export const NumberTile = memo(function NumberTile({ value, side, dim = false }:
   const depth = tileDepth(side);
   const lit = m.tier !== 'satin';
   // Cartoon outline, scaled for the tiny ladder tiles.
-  const stroke = side < 30 ? 1.5 : side < 60 ? 2 : 2.5;
+  const stroke = STROKE === 0 ? 0 : side < 30 ? 1.5 : side < 60 ? 2 : 2.5;
   const shadow =
     m.tier === 'radiant'
       ? `0 6px 20px ${alpha(m.glow, 0.4)}`
@@ -61,7 +61,7 @@ export const NumberTile = memo(function NumberTile({ value, side, dim = false }:
   );
 });
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   tile: { borderColor: OUTLINE },
   face: { position: 'absolute', top: 0, left: 0, right: 0, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
   shine: { position: 'absolute', height: '22%' },
@@ -74,4 +74,4 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     includeFontPadding: false,
   },
-});
+}));

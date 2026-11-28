@@ -121,6 +121,15 @@ export const vi: Strings = {
     resetConfirm: 'Xoá',
     cancel: 'Huỷ',
     resetDone: 'Đã xoá thành tích',
+    theme: 'GIAO DIỆN',
+    controls: 'ÂM THANH & ĐIỀU KHIỂN',
+    more: 'KHÁC',
+    themeA11y: (name, selected) => `Giao diện ${name}${selected ? ', đang chọn' : ''}`,
+    themes: {
+      arcade: { name: 'Arcade', body: 'Viền đậm, màu tươi' },
+      aurora: { name: 'Cực quang', body: 'Trời đêm, êm dịu' },
+      sunset: { name: 'Hoàng hôn', body: 'Arcade tông ấm' },
+    },
   },
   aurora: {
     label: 'Thắp sáng',

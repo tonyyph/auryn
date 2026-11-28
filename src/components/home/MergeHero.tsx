@@ -3,7 +3,7 @@ import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withSequence, withTiming } from 'react-native-reanimated';
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
-import { alpha, colors, fonts, tileMaterial } from '../../theme';
+import { alpha, colors, fonts, tileMaterial, themed } from '../../theme';
 import { Icon } from '../Icon';
 import { NumberTile } from '../NumberTile';
 
@@ -123,7 +123,7 @@ export function MergeHero({ input, width, playId, still }: { input: number; widt
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   wrap: { alignItems: 'center', justifyContent: 'center' },
   pool: { position: 'absolute' },
   band: { position: 'absolute', left: 0 },
@@ -132,4 +132,4 @@ const styles = StyleSheet.create({
   plus: { position: 'absolute', width: 14, textAlign: 'center', fontFamily: fonts.display, fontSize: 24, lineHeight: 28, color: colors.aurora.mint },
   arrow: { width: 30, alignItems: 'center' },
   flash: { backgroundColor: '#FFFFFF' },
-});
+}));

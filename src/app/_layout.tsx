@@ -15,7 +15,7 @@ import { deviceLanguage } from '../i18n';
 import { flushAll } from '../persistence/storage';
 import { useAppStore } from '../state/appStore';
 import { useEnvironmentListeners, useReduceMotion } from '../state/environment';
-import { colors } from '../theme';
+import { colors, setSkin } from '../theme';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -39,6 +39,9 @@ export default function RootLayout() {
   const [hydrateFailed, setHydrateFailed] = useState(false);
   const reduceMotion = useReduceMotion();
   const pathname = usePathname();
+  // The skin is applied before anything below renders; screens remount under the new one.
+  const skinId = useAppStore((s) => s.settings.theme);
+  setSkin(skinId);
 
   useEffect(() => {
     useAppStore
@@ -69,10 +72,10 @@ export default function RootLayout() {
       <SafeAreaProvider>
         <ThemeProvider value={theme}>
         <StatusBar style="light" />
-        <AuroraBackground calm={pathname === '/game'} />
+        <AuroraBackground key={skinId} calm={pathname === '/game'} />
         {ready ? (
           <Stack
-            screenLayout={({ children }) => <ScreenFade>{children}</ScreenFade>}
+            screenLayout={({ children }) => <ScreenFade key={skinId}>{children}</ScreenFade>}
             screenOptions={{
               headerShown: false,
               contentStyle: { backgroundColor: 'transparent' },

@@ -18,6 +18,15 @@ with a "NEW BEST!" sticker, a ladder of the next tiles to reach, corner brackets
 a "COMBO ×N" or "512!" callout, and a dock of Undo (its pip shows the single charge), the Aurora meter, Restart and Rules. Copy is written
 in a game voice in English and Vietnamese.
 
+**Themes.** Settings → Theme picks the look, applied at once: **Arcade** (the game look,
+default), **Aurora** (the original night look: no outlines, pastel keycaps, midnight panels)
+and **Sunset** (arcade on a warm coral-to-plum sky). A skin (`src/theme/skins.ts`) only
+changes materials: key tones, outline, panels, board tray, sky, tile palette, logo colours and
+type drops. Tokens (`keyTones`, `OUTLINE`, `STROKE`, `tileMaterial`, `type`) read the active
+skin at render time, stylesheets that use them are built per skin with `themed()`, and the root
+layout remounts each screen in place on a change, keeping navigation. Saved in settings
+(`theme`); unknown values fall back to Arcade. Dev: `auryn://dev?theme=aurora`.
+
 **Daily challenge.** One board per calendar day, the same for everyone: the starting board
 comes from the day's seed and the tile after move N from (day, N), so equal play gives equal
 boards (`src/engine/daily.ts`). One run a day, no undo, a 🔥 streak for consecutive days. The

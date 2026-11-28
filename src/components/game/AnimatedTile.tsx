@@ -2,7 +2,7 @@ import { memo, useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withDelay, withSequence, withTiming } from 'react-native-reanimated';
 import type { RenderTile } from '../../presentation/frames';
-import { alpha, cellOffset, duration, easing, PULSE_SCALE, SPAWN_FROM, tileMaterial } from '../../theme';
+import { alpha, cellOffset, duration, easing, PULSE_SCALE, SPAWN_FROM, tileMaterial, themed } from '../../theme';
 import { NumberTile } from '../NumberTile';
 
 interface Props {
@@ -150,8 +150,8 @@ export const AnimatedTile = memo(function AnimatedTile({ tile, tileSide, cellGap
   );
 });
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   tile: { position: 'absolute', left: 0, top: 0 },
   // Outlined in the tile's own numeral colour, so it reads on dark and light tiles alike.
   target: { borderWidth: 2.5, borderStyle: 'dashed', backgroundColor: 'rgba(145,244,218,0.14)', boxShadow: '0 0 12px rgba(145,244,218,0.7)' },
-});
+}));
