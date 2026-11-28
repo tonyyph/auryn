@@ -4,6 +4,8 @@ import { LogBox, View } from 'react-native';
 import { dateKey, emptyStats, scriptedRng, seededRng, type Board } from '../engine';
 import { PRESETS } from '../dev/presets';
 import { setSoundLog } from '../feedback/feedback';
+import { homeIntro } from '../components/home/intro';
+import { emptyDaily } from '../persistence/schema';
 import { showLeaderboard } from '../services/gameCenter';
 import { setRng, useAppStore } from '../state/appStore';
 
@@ -21,7 +23,7 @@ export default function Dev() {
 }
 
 function DevLink() {
-  const p = useLocalSearchParams<{ preset?: string; screen?: string; lang?: string; moves?: string; reset?: string; pad?: string; rm?: string; seed?: string; burst?: string; undo?: string; sfxlog?: string; daily?: string; charge?: string; gc?: string }>();
+  const p = useLocalSearchParams<{ preset?: string; screen?: string; lang?: string; moves?: string; reset?: string; pad?: string; rm?: string; seed?: string; burst?: string; undo?: string; sfxlog?: string; daily?: string; charge?: string; gc?: string; still?: string; state?: string }>();
   useEffect(() => {
     const s = useAppStore.getState();
     if (p.lang === 'en' || p.lang === 'vi') s.updateSettings({ language: p.lang });
@@ -48,12 +50,26 @@ function DevLink() {
         useAppStore.setState((st) => ({ session: { ...st.session, board: DAILY_END } }));
       }
     }
+    // still=1: Home shows its resting hero layout (stable screenshots); still=0 restores the intro.
+    if (p.still) {
+      homeIntro.still = p.still === '1';
+      homeIntro.playedFor = null;
+    }
+    // state=fresh|resume|daily: the Home acceptance states. (Daily done: daily=end&moves=right.)
+    if (p.state === 'fresh') {
+      useAppStore.setState({ stats: emptyStats(), daily: emptyDaily(), onboarding: { hintMoves: 0 } });
+      s.newGame();
+    }
+    if (p.state === 'resume' || p.state === 'daily') {
+      const today = dateKey(new Date());
+      useAppStore.setState((st) => ({ daily: { ...st.daily, session: null, last: st.daily.last?.key === today ? null : st.daily.last } }));
+    }
     // gc=show: open the Game Center leaderboards (or the 'not on' explanation).
     if (p.gc === 'show') showLeaderboard();
     // charge=N: set the aurora meter (20 = full).
     if (p.charge) useAppStore.setState((st) => ({ session: { ...st.session, board: { ...st.session.board, charge: Number(p.charge) } } }));
     const screen = p.screen ?? (preset || p.preset === 'new' || (p.daily && p.daily !== 'reset') ? 'game' : undefined);
-    const target = screen === 'help' ? '/game?help=1' : screen === 'game' ? '/game' : screen === 'stats' ? '/stats' : screen === 'settings' ? '/settings' : screen === 'preview' ? '/preview' : screen === 'missions' ? '/?missions=1' : '/';
+    const target = screen === 'help' ? '/game?help=1' : screen === 'game' ? '/game' : screen === 'stats' ? '/stats' : screen === 'settings' ? '/settings' : screen === 'preview' ? '/preview' : screen === 'missions' ? '/?missions=1' : screen === 'result' ? '/?result=1' : screen === 'result-share' ? '/?result=share' : '/';
     // Start from a clean stack: a cold launch may already have pushed the game under this link,
     // and a second mounted board would play every sound twice.
     if (router.canDismiss()) router.dismissAll();
@@ -65,7 +81,7 @@ function DevLink() {
       // undo=1: undo 50 ms after the last move, i.e. in the middle of its slide.
       if (p.undo) setTimeout(() => useAppStore.getState().undo(), 700 + (list.length - 1) * (p.burst ? 40 : 260) + 50);
     }
-  }, [p.preset, p.screen, p.lang, p.moves, p.reset, p.pad, p.rm, p.seed, p.burst, p.undo, p.sfxlog, p.daily, p.charge, p.gc]);
+  }, [p.preset, p.screen, p.lang, p.moves, p.reset, p.pad, p.rm, p.seed, p.burst, p.undo, p.sfxlog, p.daily, p.charge, p.gc, p.still, p.state]);
   return <View />;
 }
 

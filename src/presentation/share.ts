@@ -29,5 +29,5 @@ export function shareFromBoard(board: Board, kind: Exclude<ShareData['kind'], 'd
 export function shareMessage(t: Strings, lang: Language, d: ShareData): string {
   const score = formatNumber(d.score, lang);
   const top = formatNumber(d.top, lang);
-  return d.kind === 'daily' ? t.share.textDaily(d.day ?? 1, score, top, d.streak ?? 1, shareGrid(d.grid)) : t.share.textGame(score, top);
+  return d.kind === 'daily' ? t.share.textDaily(d.day ?? 1, top, score, shareGrid(d.grid)) : t.share.textGame(score, top);
 }

@@ -4,10 +4,15 @@
 
 **Look: "Aurora Arcade".** The pre-blurred aurora is the backdrop. Everything on top of it is an
 arcade object. Buttons are keycaps that press down into a solid slab, and tiles are small keycaps
-too. The Home menu is laid out as a 2048 board: Play is a 3×2 gold tile, and Records, Settings,
-Rules and New run are tiles of their own. The game HUD shows a large score, a tilted record plate
+too. Home reads top to bottom: record and streak, the wordmark with the core move drawn in real
+tiles (the player's best merge, e.g. 1024 + 1024 → 2048, or 2 + 2 → 4 with "Swipe to merge two
+equal tiles" for a new player), one champagne Play / Continue, the violet daily challenge, and
+four light nav items. The merge plays once per real arrival on Home (`src/components/home/`),
+with a light band across the background; its resting frame is the Reduce Motion and screenshot
+layout. Colour has jobs: mint is the aurora and merge feedback, champagne is achievement and the
+main call to action, violet is the daily. The game HUD shows a large score, a tilted record plate
 with a "NEW BEST!" sticker, a ladder of the next tiles to reach, corner brackets around the board,
-a "COMBO ×N" or "512!" callout, and an Undo key whose pip shows its single charge. Copy is written
+a "COMBO ×N" or "512!" callout, and a dock of Undo (its pip shows the single charge), the Aurora meter, Restart and Rules. Copy is written
 in a game voice in English and Vietnamese.
 
 **Daily challenge.** One board per calendar day, the same for everyone: the starting board
@@ -15,9 +20,18 @@ comes from the day's seed and the tile after move N from (day, N), so equal play
 boards (`src/engine/daily.ts`). One run a day, no undo, a 🔥 streak for consecutive days. The
 classic game is parked while the daily is on the board and comes back untouched.
 
-**Share card.** Game over, 2048 and daily results open a preview of a 1080 × 1350 card
-(score, top tile, streak, final board, a dare), captured with `react-native-view-shot` and
-shared with its message; dailies also share as a Wordle-style colour grid.
+**Share card.** A 1080 × 1350 card: Auryn and "Daily challenge #N" on top, the highest tile
+large in the middle, the real final board under it (from the saved result), and "Same board.
+How high can you merge?" at the foot. The daily result (end of run, or "See result" from Home,
+read from the saved result so it survives a relaunch) previews it with "Challenge friends",
+which captures it with `react-native-view-shot` and opens the system share sheet with the
+caption; game over and 2048 share the same card. No challenge link yet: image and caption only.
+
+Dev links for the Home states: `auryn://dev?state=fresh&screen=home&still=1` (new install),
+`preset=late&state=daily&screen=home&still=1` (run in progress, daily open),
+`daily=1&moves=left` then `screen=home` (daily in progress), `daily=end&moves=right` (finish the
+daily through the real flow), `screen=result` (see result from Home). `still=1` pins the hero to
+its resting frame for screenshots.
 
 **Aurora meter.** Merges of 8+ charge it (+1 more for a multi-merge swipe), up to 20.
 Full, it lights up any one tile: the tile is removed, nothing spawns, the meter empties.

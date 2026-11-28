@@ -13,7 +13,7 @@ import { ComboCallout, TileLadder } from '../components/game/Hud';
 import { ScoreHeader } from '../components/game/ScoreHeader';
 import { IconButton, Sticker } from '../components/primitives';
 import { dailyKeyOf, dayNumber, hasProgress, isGameOver, isNewBest, maxTile, type Direction } from '../engine';
-import { shareFromBoard, shareFromDaily, type ShareData } from '../presentation/share';
+import { shareFromBoard, type ShareData } from '../presentation/share';
 import { feedback } from '../feedback/feedback';
 import { useStrings } from '../i18n';
 import { HINT_MOVES, useAppStore } from '../state/appStore';
@@ -194,7 +194,7 @@ export default function Game() {
         />
       ) : null}
       {showOver && !dialog && !share && dailyResult ? (
-        <DailyResultModal result={dailyResult} onShare={() => setShare(shareFromDaily(dailyResult))} onHome={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
+        <DailyResultModal result={dailyResult} closeLabel={t.daily.home} onClose={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
       ) : null}
       {showOver && !dialog && !share && !dayKey ? (
         <GameOverModal

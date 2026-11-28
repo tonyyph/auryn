@@ -16,7 +16,7 @@ describe('share data', () => {
     const msg = shareMessage(vi, 'vi', shareFromDaily({ key: '2026-12-03', day: 6, score: 12480, top: 1024, moves: 400, grid: Array(16).fill(0), streak: 3 }));
     expect(msg).toContain('#6');
     expect(msg).toContain('12.480');
-    expect(msg).toContain('🔥3');
+    expect(msg).toContain('1.024');
     expect(msg).toContain('⬛⬛⬛⬛\n⬛⬛⬛⬛');
   });
 

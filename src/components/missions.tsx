@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withDelay, withSequence, withTiming } from 'react-native-reanimated';
 import { isDone, missionById } from '../engine';
 import { formatNumber, useLanguage, useStrings } from '../i18n';
@@ -7,29 +7,13 @@ import { missionName } from '../presentation/missions';
 import { useAppStore } from '../state/appStore';
 import { useReduceMotion } from '../state/environment';
 import { alpha, colors, easing, fonts, keyTones, slab, space, type } from '../theme';
-import { Icon } from './Icon';
 import { Overlay } from './Overlay';
 import { PrimaryButton } from './primitives';
 
-function useMissionCount() {
+export function useMissionCount() {
   const missions = useAppStore((s) => s.missions);
   const done = missions.ids.filter((id) => isDone(missions, id)).length;
   return { missions, done, total: missions.ids.length };
-}
-
-/** "✓ 1/3" pill for the Home HUD; opens the missions sheet. */
-export function MissionsPill({ onPress }: { onPress: () => void }) {
-  const t = useStrings();
-  const { done, total } = useMissionCount();
-  const all = done === total;
-  return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={t.missions.pillA11y(done, total)} hitSlop={8} style={[styles.pill, all && styles.pillDone]}>
-      <Icon name="daily" size={14} color={all ? colors.aurora.champagne : colors.aurora.mint} />
-      <Text style={[styles.pillText, all && { color: colors.aurora.champagne }]} allowFontScaling={false}>
-        {t.missions.pill(done, total)}
-      </Text>
-    </Pressable>
-  );
 }
 
 export function MissionsSheet({ onClose }: { onClose: () => void }) {
@@ -110,9 +94,6 @@ export function MissionToast() {
 }
 
 const styles = StyleSheet.create({
-  pill: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 11, height: 34, borderRadius: 17, backgroundColor: alpha(colors.surface.raised, 0.9), borderWidth: 1, borderColor: alpha(colors.aurora.mint, 0.35) },
-  pillDone: { borderColor: alpha(colors.aurora.champagne, 0.5) },
-  pillText: { fontFamily: fonts.display, fontSize: 13, color: colors.aurora.mint },
   grabber: { alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: colors.border.default, marginTop: -space[2] },
   list: { gap: space[2] },
   row: { flexDirection: 'row', alignItems: 'center', gap: space[3], padding: space[3], borderRadius: 16, backgroundColor: alpha(colors.surface.raised, 0.8), borderWidth: 1, borderColor: colors.border.subtle },

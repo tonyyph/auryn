@@ -1,5 +1,5 @@
 import { useEffect, type ReactNode } from 'react';
-import { AccessibilityInfo, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withDelay, withSequence, withTiming } from 'react-native-reanimated';
 import type { DailyResult } from '../engine';
 import { gameCenterAvailable, LEADERBOARDS, showLeaderboard } from '../services/gameCenter';
@@ -8,7 +8,9 @@ import { useReduceMotion } from '../state/environment';
 import { slab, alpha, colors, fonts, keyTones, space, tabular, type, type KeyTone } from '../theme';
 import { Icon } from './Icon';
 import { NumberTile } from './NumberTile';
+import { shareFromDaily } from '../presentation/share';
 import { Overlay } from './Overlay';
+import { CardPreview, useShareCapture } from './ShareSheet';
 import { PrimaryButton, SecondaryButton, Sticker, TextButton } from './primitives';
 
 function Title({ sticker, stickerTone, title, body, center, big }: { sticker?: string; stickerTone?: KeyTone; title: string; body?: string; center?: boolean; big?: boolean }) {
@@ -163,30 +165,34 @@ export function GameOverModal({
   );
 }
 
-/** End of a daily run: the day, the result, the streak, and a big Share. */
-export function DailyResultModal({ result, onShare, onHome }: { result: DailyResult; onShare: () => void; onHome: () => void }) {
+/**
+ * A finished daily, shown at the end of the run and again from Home ("See result"): the real
+ * saved result on its share card, and "Challenge friends" to send it. Opening or sharing it
+ * never touches the classic game or spends another run.
+ */
+export function DailyResultModal({ result, onClose, closeLabel, delay = 420, autoShare = false }: { result: DailyResult; onClose: () => void; closeLabel: string; delay?: number; autoShare?: boolean }) {
   const t = useStrings();
-  const lang = useLanguage();
+  const { width } = useWindowDimensions();
+  const data = shareFromDaily(result);
+  const { card, busy, error, shareImage, shareText } = useShareCapture(data);
+  // Dev only (auryn://dev?screen=result-share): run the real "Challenge friends" path once.
+  useEffect(() => {
+    if (!__DEV__ || !autoShare) return;
+    const id = setTimeout(() => shareImage(), 900);
+    return () => clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoShare]);
   return (
-    <Overlay delay={420}>
+    <Overlay delay={delay} onDismiss={onClose}>
       <Title sticker={t.daily.resultEyebrow} stickerTone={keyTones.violet} title={t.daily.resultTitle(result.day)} body={t.daily.resultBody} />
-      <View style={styles.final} accessible accessibilityLabel={`${t.daily.score} ${result.score}`}>
-        <Text style={type.hud}>{t.daily.score.toUpperCase()}</Text>
-        <Text style={type.statHero} numberOfLines={1} adjustsFontSizeToFit>
-          {formatNumber(result.score, lang)}
-        </Text>
-      </View>
-      <View style={styles.plates}>
-        <Plate label={t.daily.top} value={formatNumber(result.top, lang)}>
-          <NumberTile value={result.top} side={32} />
-        </Plate>
-        <Plate label={t.daily.streakPlate} value={t.daily.streak(result.streak)} />
-      </View>
+      <CardPreview data={data} cardRef={card} maxWidth={Math.min(260, width - space[5] * 2 - space[6] * 2)} />
+      {error ? <Text style={[type.caption, styles.centerText, { color: colors.state.destructive }]}>{t.share.failed}</Text> : null}
       <View style={styles.actions}>
-        <PrimaryButton label={t.share.button} onPress={onShare} trailingIcon="share" tone={keyTones.violet} />
+        <PrimaryButton label={t.share.challengeFriends} onPress={shareImage} loading={busy} trailingIcon="share" tone={keyTones.violet} />
         {gameCenterAvailable ? <SecondaryButton label={t.leaderboard.today} icon="stats" onPress={() => showLeaderboard(LEADERBOARDS.daily)} /> : null}
-        <View style={styles.center}>
-          <TextButton label={t.daily.home} onPress={onHome} />
+        <View style={styles.rowCenter}>
+          <TextButton label={t.share.shareText} onPress={shareText} />
+          <TextButton label={closeLabel} onPress={onClose} />
         </View>
       </View>
     </Overlay>
@@ -250,6 +256,7 @@ export function HowToPlaySheet({ onClose }: { onClose: () => void }) {
 const styles = StyleSheet.create({
   titleBlock: { gap: space[2], alignItems: 'flex-start' },
   center: { alignItems: 'center' },
+  rowCenter: { flexDirection: 'row', justifyContent: 'center', flexWrap: 'wrap' },
   selfCenter: { alignSelf: 'center' },
   centerText: { textAlign: 'center' },
   flex: { flex: 1 },

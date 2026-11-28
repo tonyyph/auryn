@@ -2,7 +2,7 @@ import { StyleSheet, View } from 'react-native';
 import type { Direction } from '../../engine';
 import { useStrings } from '../../i18n';
 import { alpha, colors, keyTones, space } from '../../theme';
-import { ControlButton, IconButton } from '../primitives';
+import { IconButton } from '../primitives';
 import { AuroraKey } from './AuroraKey';
 
 /**
@@ -29,15 +29,10 @@ export function GameControls({
   const t = useStrings();
   return (
     <View style={styles.row}>
-      <View style={styles.undo}>
-        <ControlButton
-          icon="undo"
-          label={t.game.undo}
-          onPress={onUndo}
-          disabled={!canUndo || aiming}
-          tone={keyTones.violet}
-          badge={canUndo ? <View style={styles.pip} accessibilityLabel={t.game.undoReady} /> : null}
-        />
+      {/* Undo is a single charge: the pip says it's loaded. */}
+      <View>
+        <IconButton icon="undo" label={canUndo ? `${t.game.undo}. ${t.game.undoReady}` : t.game.undo} onPress={onUndo} disabled={!canUndo || aiming} size={58} tone={keyTones.violet} />
+        {canUndo && !aiming ? <View style={styles.pipSlot} pointerEvents="none"><View style={styles.pip} /></View> : null}
       </View>
       <AuroraKey aiming={aiming} onPress={onAurora} />
       <IconButton icon="restart" label={t.game.restart} onPress={onRestart} disabled={!canRestart || aiming} size={58} />
@@ -66,7 +61,7 @@ export const PAD_HEIGHT = 58;
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: space[2] },
-  undo: { flex: 1, flexDirection: 'row' },
+  pipSlot: { position: 'absolute', top: 7, right: 8 },
   pip: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.text.celebration, boxShadow: `0 0 6px ${alpha(colors.aurora.champagne, 0.9)}` },
   pad: { height: PAD_HEIGHT, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: space[3] },
   padMid: { flexDirection: 'row', gap: space[3] },

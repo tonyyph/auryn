@@ -73,7 +73,7 @@ export function AuroraKey({ aiming, onPress }: { aiming: boolean; onPress: () =>
 }
 
 const styles = StyleSheet.create({
-  wrap: { flex: 1.25 },
+  wrap: { flex: 1 },
   content: { gap: 6, paddingHorizontal: 10 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   label: { fontFamily: fonts.displayBold, fontSize: 11, letterSpacing: 0.6, textTransform: 'uppercase' },
