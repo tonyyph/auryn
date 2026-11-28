@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, useAnimatedStyle, useSharedValue, withDelay, withSequence, withTiming, ZoomIn } from 'react-native-reanimated';
 import { isNewBest } from '../../engine';
@@ -17,7 +17,8 @@ export function ScoreHeader() {
   const t = useStrings();
   const lang = useLanguage();
   const reduceMotion = useReduceMotion();
-  const score = useShownScore();
+  const shown = useShownScore();
+  const score = useCountUp(shown, reduceMotion);
   const committed = useAppStore((s) => s.session.board.score);
   const bestAtStart = useAppStore((s) => s.session.bestAtStart);
   const storedBest = useAppStore((s) => s.stats.bestScore);
@@ -27,10 +28,10 @@ export function ScoreHeader() {
   const beating = useAppStore((s) => isNewBest(s.session)) && score > bestAtStart && bestAtStart > 0;
   return (
     <View style={styles.row}>
-      <View style={styles.current} accessible accessibilityLabel={`${t.game.score} ${score}`}>
+      <View style={styles.current} accessible accessibilityLabel={`${t.game.score} ${shown}`}>
         <Text style={type.hud}>{t.game.score}</Text>
         <View style={styles.valueRow}>
-          <Text style={type.score} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} maxFontSizeMultiplier={1.15}>
+          <Text style={[type.score, styles.scoreText]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} maxFontSizeMultiplier={1.15}>
             {formatNumber(score, lang)}
           </Text>
           <ScoreDelta />
@@ -84,6 +85,38 @@ function useShownScore() {
 }
 
 /**
+ * Rolls the number up to `target` (ease-out, ≈320 ms) instead of jumping. Going down
+ * (undo, new game) is immediate: those are resets, not earnings.
+ */
+function useCountUp(target: number, reduceMotion: boolean) {
+  const [value, setValue] = useState(target);
+  const from = useRef(target);
+  const current = useRef(target);
+  useEffect(() => {
+    if (reduceMotion || target <= current.current) {
+      current.current = target;
+      setValue(target);
+      return;
+    }
+    from.current = current.current;
+    const start = Date.now();
+    const span = target - from.current;
+    const ms = Math.min(520, 240 + Math.log10(span + 1) * 70);
+    // ≈30 updates a second is plenty for a number and halves the re-renders at 120 Hz.
+    const timer = setInterval(() => {
+      const k = Math.min(1, (Date.now() - start) / ms);
+      const eased = 1 - (1 - k) ** 3;
+      const v = k >= 1 ? target : Math.round(from.current + span * eased);
+      current.current = v;
+      setValue(v);
+      if (k >= 1) clearInterval(timer);
+    }, 33);
+    return () => clearInterval(timer);
+  }, [target, reduceMotion]);
+  return value;
+}
+
+/**
  * "+32" popping beside the score. One label per move (the move's total); a new move
  * replaces the label rather than stacking. Positioned absolutely: nothing reflows.
  */
@@ -133,6 +166,7 @@ export const SCORE_HEADER_HEIGHT = 74;
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', minHeight: SCORE_HEADER_HEIGHT, gap: space[3] },
   current: { flexShrink: 1 },
+  scoreText: { textShadowColor: alpha(colors.aurora.emerald, 0.35), textShadowRadius: 18, textShadowOffset: { width: 0, height: 0 } },
   valueRow: { flexDirection: 'row', alignItems: 'center', marginTop: -2 },
   bestWrap: { marginBottom: 8 },
   plate: {

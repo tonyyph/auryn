@@ -2,24 +2,27 @@ import type { TextStyle } from 'react-native';
 import { colors } from './colors';
 
 /**
- * Two families, both SIL OFL with full Vietnamese coverage:
- * Unbounded (wide, chunky display: titles, score, keycap labels) and Manrope (body, tile numerals).
+ * Two families, both SIL OFL with full Vietnamese coverage (checked in theme.test.ts):
+ * Rowdies, a chunky rounded game face, for everything that should feel like the game
+ * (titles, score, keycap labels, tile numerals), and Manrope for running text.
+ * Rowdies has no tabular figures: numbers that update in place sit left-aligned or
+ * centred so a width change never shifts anything else.
  */
 export const fonts = {
   regular: 'Manrope_400Regular',
   medium: 'Manrope_500Medium',
   semibold: 'Manrope_600SemiBold',
   bold: 'Manrope_700Bold',
-  heavy: 'Manrope_800ExtraBold',
-  display: 'Unbounded_900Black',
-  displayBold: 'Unbounded_700Bold',
-  displayMedium: 'Unbounded_500Medium',
+  heavy: 'Rowdies_700Bold',
+  display: 'Rowdies_700Bold',
+  displayBold: 'Rowdies_700Bold',
+  displayMedium: 'Rowdies_400Regular',
 } as const;
 
 /** Tabular figures so scores never change width as digits change. */
 export const tabular: TextStyle = { fontVariant: ['tabular-nums'] };
 
-/** Unbounded's stacked Vietnamese capitals (Ế, Ổ) rise to 1.11 em: display line heights leave room. */
+/** Stacked Vietnamese capitals (Ế, Ổ) rise well above the cap height: display line heights leave room. */
 export const type = {
   wordmark: { fontFamily: fonts.display, fontSize: 15, letterSpacing: 3, color: colors.text.primary },
   logo: { fontFamily: fonts.display, fontSize: 58, lineHeight: 72, letterSpacing: -1, color: colors.text.primary },

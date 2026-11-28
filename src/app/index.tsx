@@ -1,12 +1,14 @@
-import { router } from 'expo-router';
+import { router, useIsFocused } from 'expo-router';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, { cancelAnimation, Easing, FadeIn, FadeInDown, useAnimatedStyle, useSharedValue, withRepeat, withTiming, ZoomIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { ConfirmDialog, HowToPlaySheet } from '../components/dialogs';
 import { Icon, type IconName } from '../components/Icon';
 import { NumberTile } from '../components/NumberTile';
 import { Key, Sticker } from '../components/primitives';
+import { Shimmer } from '../components/Shimmer';
 import { isGameOver, maxTile } from '../engine';
 import { formatNumber, useLanguage, useStrings } from '../i18n';
 import { useAppStore } from '../state/appStore';
@@ -69,18 +71,7 @@ export default function Home() {
       <View style={[styles.hero, compact && { marginTop: space[3] }]}>
         <Animated.View entering={enter(1)} style={styles.logo} accessible accessibilityRole="header" accessibilityLabel={t.brand}>
           {t.brand.split('').map((ch, i) => (
-            <Text
-              key={i}
-              allowFontScaling={false}
-              style={[
-                type.logo,
-                styles.logoLetter,
-                { fontSize: logoSize, lineHeight: Math.round(logoSize * 1.25), transform: [{ rotate: `${LOGO_TILT[i]}deg` }, { translateY: i % 2 ? 4 : -2 }] },
-                i === 2 && { color: colors.aurora.mint },
-              ]}
-            >
-              {ch}
-            </Text>
+            <LogoLetter key={i} ch={ch} index={i} size={logoSize} />
           ))}
         </Animated.View>
         <Animated.View entering={enter(2)} style={styles.stickerRow}>
@@ -92,7 +83,7 @@ export default function Home() {
       </View>
 
       <View style={styles.spacer}>
-        <FallingTiles />
+        <Showcase />
       </View>
 
       <MenuBoard width={boardW}>
@@ -157,49 +148,132 @@ export default function Home() {
   );
 }
 
-/** Tiles tumbling down into the menu board. Purely decorative, drift on the UI thread. */
-const FALLING = [
-  { value: 8, x: 0.66, y: 0.08, s: 0.26, rot: 14, period: 5200 },
-  { value: 2, x: 0.08, y: 0.42, s: 0.2, rot: -12, period: 6100 },
-  { value: 32, x: 0.4, y: 0.5, s: 0.3, rot: -7, period: 4700 },
-  { value: 4, x: 0.82, y: 0.7, s: 0.18, rot: 22, period: 5600 },
-] as const;
-
-function FallingTiles() {
-  const [box, setBox] = useState({ w: 0, h: 0 });
-  const unit = Math.min(box.w * 0.62, box.h * 1.05);
+/** One logo letter at its fixed tilt. Static on purpose: a moving title reads as jitter. */
+function LogoLetter({ ch, index, size }: { ch: string; index: number; size: number }) {
   return (
-    <View style={StyleSheet.absoluteFill} onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })} pointerEvents="none" importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-      {box.h >= 110
-        ? FALLING.map((p, i) => {
-            const side = Math.round(Math.max(30, Math.min(76, p.s * unit)));
-            return (
-              <Drift key={p.value} index={i} period={p.period} rot={p.rot} left={p.x * (box.w - side)} top={p.y * (box.h - side)}>
-                <NumberTile value={p.value} side={side} dim={i % 2 === 1} />
-              </Drift>
-            );
-          })
-        : null}
-    </View>
+    <Text
+      allowFontScaling={false}
+      style={[
+        type.logo,
+        styles.logoLetter,
+        { fontSize: size, lineHeight: Math.round(size * 1.25), transform: [{ rotate: `${LOGO_TILT[index % LOGO_TILT.length]}deg` }, { translateY: index % 2 ? 4 : -2 }] },
+        index === 2 && styles.logoAccent,
+      ]}
+    >
+      {ch}
+    </Text>
   );
 }
 
-function Drift({ children, index, period, rot, left, top }: { children: ReactNode; index: number; period: number; rot: number; left: number; top: number }) {
+/**
+ * Home stays mounted under the game screen. Ambient loops only run while Home is the
+ * screen on top, the app is in the foreground, and motion is allowed.
+ */
+function useAmbient() {
   const reduceMotion = useReduceMotion();
   const active = useEnvironment((s) => s.active);
-  const y = useSharedValue(0);
+  const focused = useIsFocused();
+  return active && focused && !reduceMotion;
+}
+
+/**
+ * The trophy shelf: the biggest tile this player has ever made, lit in its own colour on a
+ * pedestal, between the step below it and the locked goal above it. New players see 2048
+ * as their first goal. Everything is static except one slow glow breath, which only runs
+ * while Home is on top (see useAmbient).
+ */
+function Showcase() {
+  const t = useStrings();
+  const lang = useLanguage();
+  const reduceMotion = useReduceMotion();
+  const ambient = useAmbient();
+  const largest = useAppStore((s) => s.stats.largestTile);
+  const [box, setBox] = useState({ w: 0, h: 0 });
+  const breathe = useSharedValue(0.5);
   useEffect(() => {
-    if (reduceMotion || !active) {
-      cancelAnimation(y);
+    if (!ambient) {
+      cancelAnimation(breathe);
       return;
     }
-    y.set(withRepeat(withTiming(1, { duration: period, easing: Easing.inOut(Easing.sin) }), -1, true));
-  }, [reduceMotion, active, period, y]);
-  const style = useAnimatedStyle(() => ({ transform: [{ translateY: -5 + y.get() * 10 }, { rotate: `${rot + (y.get() - 0.5) * 4}deg` }] }));
+    breathe.set(withRepeat(withTiming(1, { duration: 2600, easing: Easing.inOut(Easing.sin) }), -1, true));
+  }, [ambient, breathe]);
+  const glowStyle = useAnimatedStyle(() => ({ opacity: 0.55 + breathe.get() * 0.45 }));
+
+  const fresh = largest < 8;
+  const hero = fresh ? 2048 : largest;
+  const prev = fresh ? 4 : Math.max(2, largest / 2);
+  const next = fresh ? 2048 : largest * 2;
+  const m = tileMaterial(hero);
+  // Leave room for the caption (≈52) and the side chips; never crowd the menu board.
+  const side = Math.round(Math.max(64, Math.min(124, box.h - 70, box.w * 0.34)));
+  const chip = Math.round(side * 0.46);
+  const glow = side * 2.6;
+  const show = box.h >= 120;
+  const enter = (d: number) => (reduceMotion ? FadeIn.duration(220) : ZoomIn.duration(420).delay(d).easing(easing.enter));
+
   return (
-    <Animated.View entering={reduceMotion ? FadeIn.duration(200) : FadeInDown.duration(520).delay(200 + index * 90).easing(easing.enter).withInitialValues({ transform: [{ translateY: -40 }] })} style={[styles.drift, { left, top }]}>
-      <Animated.View style={style}>{children}</Animated.View>
-    </Animated.View>
+    <View
+      style={StyleSheet.absoluteFill}
+      onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
+      accessible={show}
+      accessibilityLabel={fresh ? `${t.home.firstGoal}: 2048` : t.home.showcaseLabel(formatNumber(largest, lang), formatNumber(next, lang))}
+    >
+      {show ? (
+        <View style={styles.showcase} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+          <View style={{ width: box.w, height: side + 18, alignItems: 'center', justifyContent: 'center' }}>
+            {/* Static radial light in the hero's colour; only its opacity breathes. */}
+            <Animated.View pointerEvents="none" style={[styles.showGlow, { width: glow, height: glow }, glowStyle]}>
+              <Svg width="100%" height="100%">
+                <Defs>
+                  <RadialGradient id="showGlow" cx="50%" cy="50%" r="50%">
+                    <Stop offset="0" stopColor={m.glow} stopOpacity={0.42} />
+                    <Stop offset="0.4" stopColor={m.glow} stopOpacity={0.14} />
+                    <Stop offset="1" stopColor={m.glow} stopOpacity={0} />
+                  </RadialGradient>
+                </Defs>
+                <Rect width="100%" height="100%" fill="url(#showGlow)" />
+              </Svg>
+            </Animated.View>
+            {/* Pedestal: a lit ellipse the hero stands on. */}
+            <View pointerEvents="none" style={[styles.pedestal, { width: side * 1.25, height: side * 0.22, top: side * 0.9 + 9, borderColor: alpha(m.glow, 0.3), backgroundColor: alpha(m.glow, 0.12), boxShadow: `0 0 24px ${alpha(m.glow, 0.35)}` }]} />
+            <View style={styles.shelfRow}>
+              {/* Entering animations own `transform`, so each tilt lives on an inner view. */}
+              <Animated.View entering={enter(180)} style={styles.sideChip}>
+                <View style={{ transform: [{ rotate: '-10deg' }] }}>
+                  <NumberTile value={prev} side={chip} dim />
+                </View>
+              </Animated.View>
+              <Animated.View entering={enter(60)}>
+                <View style={{ transform: [{ rotate: '-5deg' }], opacity: fresh ? 0.82 : 1 }}>
+                  <NumberTile value={hero} side={side} />
+                </View>
+              </Animated.View>
+              {/* A new player's hero already is the goal: no locked chip repeating it. */}
+              {fresh ? (
+                <View style={{ width: chip }} />
+              ) : (
+              <Animated.View entering={enter(260)} style={styles.sideChip}>
+                <View style={[styles.locked, { transform: [{ rotate: '9deg' }] }, { width: chip, height: chip, borderColor: alpha(tileMaterial(next).glow, 0.6) }]}>
+                  <Icon name="spark" size={Math.round(chip * 0.26)} color={alpha(tileMaterial(next).glow, 0.8)} />
+                  <Text style={[styles.lockedValue, { color: tileMaterial(next).glow, fontSize: Math.round(chip * (String(next).length > 3 ? 0.22 : 0.3)) }]} numberOfLines={1} allowFontScaling={false}>
+                    {next}
+                  </Text>
+                </View>
+              </Animated.View>
+              )}
+            </View>
+          </View>
+          <Animated.View entering={enter(320)} style={styles.caption}>
+            <Text style={[type.eyebrow, { color: m.glow }]} maxFontSizeMultiplier={1.2}>
+              {fresh ? t.home.firstGoal : t.home.showcase}
+            </Text>
+            <Text style={styles.captionBody} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.2}>
+              {fresh ? t.home.firstGoalNote : t.home.nextGoal(formatNumber(next, lang))}
+            </Text>
+          </Animated.View>
+        </View>
+      ) : null}
+    </View>
   );
 }
 
@@ -245,17 +319,16 @@ const MENU_DEPTH = 6;
 
 function PlayKey({ cell, label, meta, onPress }: { cell: CellGeometry; label: string; meta: string; onPress: () => void }) {
   const tone = tileTone(2048);
-  const reduceMotion = useReduceMotion();
-  const active = useEnvironment((s) => s.active);
+  const ambient = useAmbient();
   const breathe = useSharedValue(0);
   useEffect(() => {
-    if (reduceMotion || !active) {
+    if (!ambient) {
       cancelAnimation(breathe);
       breathe.set(withTiming(0.5, { duration: 200 }));
       return;
     }
     breathe.set(withRepeat(withTiming(1, { duration: 1800, easing: Easing.inOut(Easing.sin) }), -1, true));
-  }, [reduceMotion, active, breathe]);
+  }, [ambient, breathe]);
   const glow = useAnimatedStyle(() => ({ opacity: 0.35 + breathe.get() * 0.65 }));
   const h = cell.side * 2 + cell.gap;
   const big = Math.min(40, cell.side * 0.5);
@@ -277,6 +350,7 @@ function PlayKey({ cell, label, meta, onPress }: { cell: CellGeometry; label: st
             {meta}
           </Text>
         </View>
+        <Shimmer width={cell.side * 3 + cell.gap * 2} height={h - MENU_DEPTH} radius={radius.tile + 4} period={3400} sweep={1000} offset={900} strength={0.45} />
       </Key>
     </View>
   );
@@ -310,11 +384,20 @@ const styles = StyleSheet.create({
   bestEmpty: { fontFamily: fonts.medium, fontSize: 14, color: colors.text.secondary },
   hero: { marginTop: space[8], alignItems: 'flex-start' },
   logo: { flexDirection: 'row', alignItems: 'center', marginLeft: -2 },
+  logoAccent: { color: colors.aurora.mint, textShadowColor: alpha(colors.aurora.mint, 0.8), textShadowRadius: 28 },
   logoLetter: { textShadowColor: alpha(colors.aurora.emerald, 0.55), textShadowRadius: 22, textShadowOffset: { width: 0, height: 0 }, marginRight: 1 },
   stickerRow: { marginTop: -6, marginLeft: space[8] },
   tagline: { marginTop: space[4], fontFamily: fonts.displayMedium, fontSize: 15, lineHeight: 22, color: colors.text.secondary, letterSpacing: 0.2 },
   spacer: { flex: 1, minHeight: space[5] },
-  drift: { position: 'absolute' },
+  showcase: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space[3] },
+  showGlow: { position: 'absolute' },
+  pedestal: { position: 'absolute', borderRadius: 999, borderWidth: 1.5 },
+  shelfRow: { flexDirection: 'row', alignItems: 'flex-end', gap: space[4] },
+  sideChip: { marginBottom: 4 },
+  locked: { borderRadius: 12, borderWidth: 1.5, borderStyle: 'dashed', alignItems: 'center', justifyContent: 'center', gap: 1, backgroundColor: 'rgba(10,16,30,0.55)' },
+  lockedValue: { fontFamily: fonts.display },
+  caption: { alignItems: 'center', gap: 2 },
+  captionBody: { fontFamily: fonts.displayMedium, fontSize: 14, lineHeight: 20, color: colors.text.secondary },
   board: {
     alignSelf: 'center',
     borderRadius: radius.board,

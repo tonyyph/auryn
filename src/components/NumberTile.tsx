@@ -30,6 +30,20 @@ export const NumberTile = memo(function NumberTile({ value, side, dim = false }:
       <View style={[styles.face, { bottom: depth, borderRadius: r }]}>
         <LinearGradient colors={[m.top, m.bottom]} start={{ x: 0.2, y: 0 }} end={{ x: 0.8, y: 1 }} style={StyleSheet.absoluteFill} />
         <LinearGradient pointerEvents="none" colors={[`rgba(255,255,255,${lit ? 0.24 : 0.1})`, 'rgba(255,255,255,0)']} style={styles.gloss} />
+        {lit ? (
+          <>
+            {/* Gem finish, static: light pooling along the lower edge in the tile's own glow, and a fixed diagonal sheen. */}
+            <LinearGradient pointerEvents="none" colors={[alpha(m.glow, 0), alpha(m.glow, m.tier === 'radiant' ? 0.55 : 0.4)]} style={styles.underglow} />
+            <LinearGradient
+              pointerEvents="none"
+              colors={['rgba(255,255,255,0)', `rgba(255,255,255,${m.tier === 'radiant' ? 0.34 : 0.22})`, 'rgba(255,255,255,0)']}
+              locations={[0.3, 0.42, 0.56]}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={StyleSheet.absoluteFill}
+            />
+          </>
+        ) : null}
         <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.rim, { borderRadius: r, borderTopColor: `rgba(255,255,255,${Math.min(0.55, m.edge + 0.1)})` }]} />
         {value === 2048 ? (
           <View style={[styles.star, { top: side * 0.08, right: side * 0.09 }]} pointerEvents="none">
@@ -48,6 +62,7 @@ const styles = StyleSheet.create({
   tile: {},
   face: { position: 'absolute', top: 0, left: 0, right: 0, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
   gloss: { position: 'absolute', top: 0, left: 0, right: 0, height: '50%' },
+  underglow: { position: 'absolute', left: 0, right: 0, bottom: 0, height: '42%' },
   rim: { borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.06)' },
   star: { position: 'absolute' },
   number: {

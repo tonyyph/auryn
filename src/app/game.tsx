@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Confetti } from '../components/Confetti';
 import { ConfirmDialog, GameOverModal, HowToPlaySheet, MilestoneModal } from '../components/dialogs';
 import { GameBoard, type GameBoardHandle } from '../components/game/GameBoard';
 import { DirectionPad, GameControls, PAD_HEIGHT } from '../components/game/GameControls';
@@ -142,6 +143,7 @@ export default function Game() {
         />
       ) : null}
       {dialog === 'help' ? <HowToPlaySheet onClose={() => setDialog(null)} /> : null}
+      {showWin && !dialog ? <Confetti delay={500} /> : null}
       {showWin && !dialog ? (
         <MilestoneModal
           score={board.score}

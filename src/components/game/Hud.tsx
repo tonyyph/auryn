@@ -84,8 +84,8 @@ export function ComboCallout() {
         const land = reduceMotion ? duration.instant : duration.resolve;
         o.set(withDelay(land, withSequence(withTiming(1, { duration: 90 }), withTiming(1, { duration: 520 }), withTiming(0, { duration: 260, easing: easing.exit }))));
         if (!reduceMotion) {
-          s.set(0.6);
-          s.set(withDelay(land, withSequence(withTiming(1.12, { duration: 140, easing: easing.enter }), withTiming(1, { duration: 120 }))));
+          s.set(0.86);
+          s.set(withDelay(land, withTiming(1, { duration: 200, easing: easing.enter })));
         }
       }),
     [o, s, reduceMotion, t, lang],

@@ -56,7 +56,8 @@ export const AnimatedTile = memo(function AnimatedTile({ tile, tileSide, cellGap
     if (!tile.spawn) return;
     // A spawn mounts with its turn's motion frame and appears when the turn resolves.
     opacity.set(withDelay(lag, withTiming(1, { duration: duration.spawn, easing: easing.enter })));
-    if (!reduceMotion) scale.set(withDelay(lag, withTiming(1, { duration: duration.spawn, easing: easing.enter })));
+    // Grows out of its socket and stops dead: no bounce, nothing left wobbling.
+    if (!reduceMotion) scale.set(withDelay(lag + 20, withTiming(1, { duration: 170, easing: easing.enter })));
     // Only on mount: a tile spawns once in its life.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -77,14 +78,33 @@ export const AnimatedTile = memo(function AnimatedTile({ tile, tileSide, cellGap
     if (!tile.pulse) return;
     // Light converges on the merge point, then settles. Pulse keys are introduced by motion
     // frames only, so the pulse always starts at the resolve moment.
-    halo.set(withDelay(lag, withSequence(withTiming(1, { duration: duration.pulse * 0.45 }), withTiming(0, { duration: duration.pulse * (peak >= 2048 ? 4.5 : 2) }))));
+    // Only tiles that throw light get a halo; low merges stay quiet (and cheap).
+    if (peak >= 32)
+      halo.set(
+        withDelay(
+          lag,
+          withSequence(
+            withTiming(1, { duration: duration.pulse * 0.45 }),
+            withTiming(0, {
+              duration: duration.pulse * (peak >= 2048 ? 4.5 : 2),
+            }),
+          ),
+        ),
+      );
     if (!reduceMotion) {
+      // One clean swell and settle. Eased both ways, so the tile never overshoots or wobbles.
       scale.set(
         withDelay(
           lag,
           withSequence(
-            withTiming(PULSE_SCALE, { duration: duration.pulse * 0.45, easing: easing.enter }),
-            withTiming(1, { duration: duration.pulse * 0.55, easing: easing.inOut }),
+            withTiming(PULSE_SCALE, {
+              duration: duration.pulse * 0.45,
+              easing: easing.enter,
+            }),
+            withTiming(1, {
+              duration: duration.pulse * 0.75,
+              easing: easing.inOut,
+            }),
           ),
         ),
       );
@@ -102,19 +122,20 @@ export const AnimatedTile = memo(function AnimatedTile({ tile, tileSide, cellGap
   const big = peak >= 2048;
   const r = Math.min(16, tileSide * 0.22);
   return (
-    <Animated.View
-      style={[styles.tile, { width: tileSide, height: tileSide, zIndex: tile.under ? 0 : 1 }, style]}
-      importantForAccessibility="no-hide-descendants"
-      accessibilityElementsHidden
-    >
-      <Animated.View
-        pointerEvents="none"
-        style={[
-          StyleSheet.absoluteFill,
-          { borderRadius: r, boxShadow: `0 0 ${Math.round(tileSide * (big ? 0.5 : 0.28))}px ${Math.round(tileSide * (big ? 0.12 : 0.04))}px ${alpha(m.glow, big ? 0.85 : 0.6)}` },
-          haloStyle,
-        ]}
-      />
+    <Animated.View style={[styles.tile, { width: tileSide, height: tileSide, zIndex: tile.under ? 0 : 1 }, style]} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+      {peak >= 32 ? (
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            StyleSheet.absoluteFill,
+            {
+              borderRadius: r,
+              boxShadow: `0 0 ${Math.round(tileSide * (big ? 0.5 : 0.28))}px ${Math.round(tileSide * (big ? 0.12 : 0.04))}px ${alpha(m.glow, big ? 0.85 : 0.6)}`,
+            },
+            haloStyle,
+          ]}
+        />
+      ) : null}
       <NumberTile value={tile.value} side={tileSide} />
       {tile.next !== undefined ? (
         <Animated.View style={[StyleSheet.absoluteFill, nextStyle]}>

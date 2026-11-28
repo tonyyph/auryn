@@ -2,7 +2,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View, type AccessibilityActionEvent } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
-import Animated, { cancelAnimation, useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
+import Animated, { cancelAnimation, useAnimatedStyle, useSharedValue, withDelay, withSequence, withTiming } from 'react-native-reanimated';
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { scheduleOnRN } from 'react-native-worklets';
 import { maxTile, tileGrid, type Direction, type MoveResult } from '../../engine';
@@ -13,8 +13,9 @@ import { TurnController } from '../../presentation/turnController';
 import { useAppStore, type BoardTransition } from '../../state/appStore';
 import { useReduceMotion } from '../../state/environment';
 import { announce, watchScreenReader } from '../../state/screenReader';
-import { slab, alpha, cellOffset, colors, duration, radius, tileMaterial, type GameLayout } from '../../theme';
+import { slab, alpha, cellOffset, colors, duration, easing, radius, tileMaterial, type GameLayout } from '../../theme';
 import { AnimatedTile } from './AnimatedTile';
+import { MergeFx } from './MergeFx';
 import { directionFromPan } from './swipe';
 
 /** Commits one move to the store; true when it was valid (and so starts an animation). */
@@ -47,6 +48,8 @@ export const GameBoard = forwardRef<GameBoardHandle, Props>(function GameBoard({
   const [snap, setSnap] = useState(true);
   const clock = useSharedValue(0);
   const layer = useSharedValue(1);
+  const flash = useSharedValue(0);
+  const [flashColor, setFlashColor] = useState<string>(colors.aurora.mint);
   const pendingResult = useRef<MoveResult | null>(null);
   const shownIds = useRef(new Set<number>(frame.tiles.map((x) => x.id)));
   const idleRef = useRef(onIdle);
@@ -89,6 +92,13 @@ export const GameBoard = forwardRef<GameBoardHandle, Props>(function GameBoard({
         for (const x of f.tiles) if (!shownIds.current.has(x.id)) x.spawn = true;
         show(f, false);
         setIdle(false);
+        // A new highest tile (128+) lights the board's rim once. One-shot: nothing loops.
+        const made = tr.result.merges.reduce((m, x) => Math.max(m, x.value), 0);
+        if (made >= 128 && made > maxTile(tr.result.before)) {
+          setFlashColor(tileMaterial(made).glow);
+          flash.set(0);
+          flash.set(withDelay(duration.resolve, withSequence(withTiming(1, { duration: 140, easing: easing.enter }), withTiming(0, { duration: made >= 2048 ? 1400 : 900, easing: easing.inOut }))));
+        }
         cancelAnimation(clock);
         clock.set(0);
         // Tiles keep gliding on their own timing; this clock only decides when the turn resolves.
@@ -110,7 +120,7 @@ export const GameBoard = forwardRef<GameBoardHandle, Props>(function GameBoard({
       if (!tr.fresh && !reduceMotion) layer.set(withSequence(withTiming(0.55, { duration: duration.instant }), withTiming(1, { duration: duration.standard })));
       setIdle(true);
     },
-    [controller, clock, layer, show, finishMotion, setIdle, reduceMotion],
+    [controller, clock, layer, flash, show, finishMotion, setIdle, reduceMotion],
   );
 
   useEffect(() => {
@@ -169,6 +179,7 @@ export const GameBoard = forwardRef<GameBoardHandle, Props>(function GameBoard({
   });
 
   const layerStyle = useAnimatedStyle(() => ({ opacity: layer.get() }));
+  const flashStyle = useAnimatedStyle(() => ({ opacity: flash.get() }));
 
   // Screen reader view of the board, row by row.
   const description = useMemo(() => {
@@ -214,7 +225,9 @@ export const GameBoard = forwardRef<GameBoardHandle, Props>(function GameBoard({
             {frame.tiles.map((tile) => (
               <AnimatedTile key={tile.id} tile={tile} tileSide={tileSide} cellGap={cellGap} snap={snap} reduceMotion={reduceMotion} />
             ))}
+            <MergeFx tileSide={tileSide} cellGap={cellGap} />
           </Animated.View>
+          <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.flash, { borderColor: flashColor, boxShadow: `0 0 28px ${alpha(flashColor, 0.75)}, inset 0 0 26px ${alpha(flashColor, 0.35)}` }, flashStyle]} />
         </View>
       </GestureDetector>
       <Brackets />
@@ -275,8 +288,8 @@ function GlowLayer({ color, fadeIn }: { color: string; fadeIn: boolean }) {
       <Svg width="100%" height="100%">
         <Defs>
           <RadialGradient id={id} cx="50%" cy="50%" r="50%">
-            <Stop offset="0" stopColor={color} stopOpacity={0.2} />
-            <Stop offset="0.55" stopColor={color} stopOpacity={0.07} />
+            <Stop offset="0" stopColor={color} stopOpacity={0.3} />
+            <Stop offset="0.55" stopColor={color} stopOpacity={0.11} />
             <Stop offset="1" stopColor={color} stopOpacity={0} />
           </RadialGradient>
         </Defs>
@@ -288,6 +301,7 @@ function GlowLayer({ color, fadeIn }: { color: string; fadeIn: boolean }) {
 
 const styles = StyleSheet.create({
   glow: { position: 'absolute' },
+  flash: { borderRadius: radius.board, borderWidth: 2 },
   shell: {
     borderRadius: radius.board,
     boxShadow: `${slab(4, 'rgba(3, 6, 14, 0.85)')}, 0 24px 60px ${alpha(colors.shadow, 0.6)}, 0 8px 12px ${alpha(colors.shadow, 0.4)}`,

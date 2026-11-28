@@ -1,5 +1,5 @@
 import { Manrope_400Regular, Manrope_500Medium, Manrope_600SemiBold, Manrope_700Bold, Manrope_800ExtraBold, useFonts } from '@expo-google-fonts/manrope';
-import { Unbounded_500Medium, Unbounded_700Bold, Unbounded_900Black } from '@expo-google-fonts/unbounded';
+import { Rowdies_400Regular, Rowdies_700Bold } from '@expo-google-fonts/rowdies';
 import { DarkTheme, Stack, ThemeProvider, usePathname } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -31,9 +31,8 @@ export default function RootLayout() {
     Manrope_600SemiBold,
     Manrope_700Bold,
     Manrope_800ExtraBold,
-    Unbounded_500Medium,
-    Unbounded_700Bold,
-    Unbounded_900Black,
+    Rowdies_400Regular,
+    Rowdies_700Bold,
   });
   const hydrated = useAppStore((s) => s.hydrated);
   const [hydrateFailed, setHydrateFailed] = useState(false);

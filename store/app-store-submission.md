@@ -76,7 +76,7 @@ Vuốt và ghép dưới cực quang
 
 | Mục | Câu trả lời | |
 |---|---|---|
-| Content Rights | **No**: app không chứa, hiển thị hay truy cập nội dung bên thứ ba. Font Unbounded/Manrope dùng giấy phép SIL OFL. Âm thanh và hình nền do repo tự sinh (`tools/generate-*.mjs`). | ✅ |
+| Content Rights | **No**: app không chứa, hiển thị hay truy cập nội dung bên thứ ba. Font Rowdies/Manrope dùng giấy phép SIL OFL; icon giao diện lấy từ bộ Kenney Game Icons (CC0, `assets/icons/LICENSE-kenney.txt`). Âm thanh và hình nền do repo tự sinh (`tools/generate-*.mjs`). | ✅ |
 | Privacy Policy URL (**bắt buộc**) | English: `https://auryn-app.vercel.app/privacy`. Tiếng Việt: `https://auryn-app.vercel.app/vi/privacy`. Nội dung theo **Phụ lục A**; mã nguồn ở `~/auryn-site` (Vercel, team DeepOcean, project `auryn-app`). | ✅ |
 | User Privacy Choices URL | Để trống. App không thu thập dữ liệu nên không có lựa chọn nào cho người dùng. | ✅ |
 | License Agreement | Dùng EULA chuẩn của Apple. | ✍️ |

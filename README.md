@@ -81,7 +81,7 @@ pnpm verify         # tsc --noEmit + expo lint + jest (129 tests)
 | `src/presentation/__tests__` | motion/resolved frames (no ghosts, survivors on top), input buffer policy (max one buffered swipe, interrupt drops it, stale completions ignored) |
 | `src/persistence/__tests__` | latest-write-wins serialised writer, versioned envelope, corrupt/missing data fallbacks, restoring a won game |
 | `src/state/__tests__` | store integration: game over → undo → game over counts once, restored celebrated game does not re-celebrate, settings persist |
-| `src/theme/__tests__` | WCAG contrast for every tile, text colour and keycap tone, board fits SE → Pro Max → iPad without scrolling, Manrope and Unbounded cover Vietnamese and have `tnum` |
+| `src/theme/__tests__` | WCAG contrast for every tile, text colour and keycap tone, board fits SE → Pro Max → iPad without scrolling, Manrope and Rowdies cover Vietnamese, Manrope has `tnum`, every tile value fits its tile |
 | `src/components/game/__tests__` | swipe threshold / dominant axis / flick, tile ladder steps |
 
 ## Architecture
@@ -161,13 +161,16 @@ navigation stack first; a cold launch's resumed game no longer stays mounted und
 
 ## Assets and licences
 
-- **Fonts:** Unbounded (display) and Manrope (body, tile numerals), both SIL Open Font License 1.1,
-  via `@expo-google-fonts/unbounded` and `@expo-google-fonts/manrope`.
+- **Fonts:** Rowdies (display, buttons, score, tile numerals) and Manrope (running text), both SIL
+  Open Font License 1.1, via `@expo-google-fonts/rowdies` and `@expo-google-fonts/manrope`.
+  Both cover Vietnamese (checked in `src/theme/__tests__`).
 - **Icon, splash, aurora layers, grain:** original geometry rendered by `tools/generate-assets.mjs`
   (`pnpm assets`), with the blur baked in so the app only animates transforms.
 - **Sounds:** synthesised from sine partials by `tools/generate-sounds.mjs` (`pnpm sounds`).
   There are no samples and no third-party audio.
-- **Icons:** hand-drawn line icons in `src/components/Icon.tsx`. No icon font, no emoji.
+- **Icons:** solid game-UI glyphs from Kenney's "Game Icons" pack (CC0, licence in
+  `assets/icons/LICENSE-kenney.txt`), tinted in `src/components/Icon.tsx`. The restart glyph is
+  drawn there in the same style. No icon font, no emoji.
 
 ## Known limits
 

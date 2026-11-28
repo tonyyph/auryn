@@ -36,6 +36,7 @@ export const spring = {
   press: { damping: 22, stiffness: 420, mass: 0.6 },
 } as const;
 
-export const PULSE_SCALE = 1.06;
+/** Merge pop peak: a clean swell and settle, no overshoot, so the board never wobbles. */
+export const PULSE_SCALE = 1.07;
 export const PRESS_SCALE = 0.98;
-export const SPAWN_FROM = 0.88;
+export const SPAWN_FROM = 0.62;

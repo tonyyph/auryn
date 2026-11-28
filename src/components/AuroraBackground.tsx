@@ -41,7 +41,9 @@ export function AuroraBackground({ calm = false }: { calm?: boolean }) {
   const dim = useSharedValue(calm ? 1 : 0);
 
   useEffect(() => {
-    const animate = active && !reduceMotion;
+    // During play the sky holds still: three endless full-screen layers redrawing every
+    // frame were the single biggest steady cost (heat, battery) and add nothing to a turn.
+    const animate = active && !reduceMotion && !calm;
     if (!animate) {
       cancelAnimation(drift1);
       cancelAnimation(drift2);
@@ -52,7 +54,7 @@ export function AuroraBackground({ calm = false }: { calm?: boolean }) {
     drift1.set(withRepeat(withTiming(1, { duration: 19000, easing: breathe }), -1, true));
     drift2.set(withRepeat(withTiming(1, { duration: 23000, easing: breathe }), -1, true));
     glow.set(withRepeat(withTiming(1, { duration: 13000, easing: breathe }), -1, true));
-  }, [active, reduceMotion, drift1, drift2, glow]);
+  }, [active, reduceMotion, calm, drift1, drift2, glow]);
 
   useEffect(() => {
     dim.set(withTiming(calm ? 1 : 0, { duration: 900 }));

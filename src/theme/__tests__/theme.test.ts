@@ -42,10 +42,16 @@ describe('tile palette', () => {
     const sizes = [2, 16, 128, 2048, 16384].map((v) => tileFontSize(72, v));
     expect(sizes).toEqual([...sizes].sort((a, b) => b - a));
     expect(sizes[0]).toBeGreaterThanOrEqual(32);
-    expect(sizes[3]).toBeGreaterThanOrEqual(22);
-    // Manrope bold digits are ≈0.62 em wide: 5 digits must fit inside 85% of the tile.
-    expect(5 * 0.62 * tileFontSize(72, 16384)).toBeLessThan(72 * 0.85);
-    expect(4 * 0.62 * tileFontSize(72, 2048)).toBeLessThan(72 * 0.85);
+    expect(sizes[3]).toBeGreaterThanOrEqual(19);
+    // Measured with the real numeral face: every value a tile can hold (2 … 2^17) must fit
+    // inside 85% of the tile.
+    const buf = fs.readFileSync(path.join(__dirname, '../../../node_modules/@expo-google-fonts/rowdies/700Bold/Rowdies_700Bold.ttf'));
+    const font = opentype.parse(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength));
+    for (const side of [56, 72, 96]) {
+      for (let v = 2; v <= 131072; v *= 2) {
+        expect(font.getAdvanceWidth(String(v), tileFontSize(side, v))).toBeLessThan(side * 0.85);
+      }
+    }
   });
 });
 
@@ -100,25 +106,29 @@ describe('game layout', () => {
 
 describe('fonts', () => {
   const root = path.join(__dirname, '../../../node_modules/@expo-google-fonts');
-  const files = [
+  const manrope = [
     'manrope/400Regular/Manrope_400Regular.ttf',
     'manrope/500Medium/Manrope_500Medium.ttf',
     'manrope/600SemiBold/Manrope_600SemiBold.ttf',
     'manrope/700Bold/Manrope_700Bold.ttf',
     'manrope/800ExtraBold/Manrope_800ExtraBold.ttf',
-    'unbounded/500Medium/Unbounded_500Medium.ttf',
-    'unbounded/700Bold/Unbounded_700Bold.ttf',
-    'unbounded/900Black/Unbounded_900Black.ttf',
   ];
-
-  it.each(files)('%s covers Vietnamese and has tabular figures', (file) => {
+  // The display face has no tabular figures by design; it is never used for numbers that must hold their width.
+  const display = ['rowdies/400Regular/Rowdies_400Regular.ttf', 'rowdies/700Bold/Rowdies_700Bold.ttf'];
+  const load = (file: string) => {
     const buf = fs.readFileSync(path.join(root, file));
-    const font = opentype.parse(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength));
-    const vi = 'ăâđêôơưàảãáạằẳẵắặầẩẫấậèẻẽéẹềểễếệìỉĩíịòỏõóọồổỗốộờởỡớợùủũúụừửữứựỳỷỹýỵ';
-    const all = vi + vi.toUpperCase() + '0123456789';
-    const missing = [...all].filter((c) => font.charToGlyphIndex(c) === 0);
-    expect(missing).toEqual([]);
-    const features = font.tables.gsub.features.map((f: { tag: string }) => f.tag);
+    return opentype.parse(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength));
+  };
+  const vi = 'ăâđêôơưàảãáạằẳẵắặầẩẫấậèẻẽéẹềểễếệìỉĩíịòỏõóọồổỗốộờởỡớợùủũúụừửữứựỳỷỹýỵ';
+  const all = vi + vi.toUpperCase() + '0123456789';
+
+  it.each([...manrope, ...display])('%s covers Vietnamese', (file) => {
+    const font = load(file);
+    expect([...all].filter((c) => font.charToGlyphIndex(c) === 0)).toEqual([]);
+  });
+
+  it.each(manrope)('%s has tabular figures', (file) => {
+    const features = load(file).tables.gsub.features.map((f: { tag: string }) => f.tag);
     expect(features).toContain('tnum');
   });
 });

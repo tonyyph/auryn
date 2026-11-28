@@ -16,6 +16,11 @@ export const vi: Strings = {
     statistics: 'Thành tích',
     howToPlay: 'Luật chơi',
     settings: 'Cài đặt',
+    showcase: 'Ô TO NHẤT CỦA BẠN',
+    firstGoal: 'MỤC TIÊU ĐẦU TIÊN',
+    nextGoal: (v) => `Mốc tiếp theo: ${v}`,
+    firstGoalNote: 'Bắt đầu từ ô 2 và 4. Ghép dần lên.',
+    showcaseLabel: (tile, next) => `Ô to nhất của bạn là ${tile}. Mốc tiếp theo: ${next}.`,
   },
   game: {
     score: 'ĐIỂM',

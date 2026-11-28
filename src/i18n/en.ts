@@ -14,6 +14,11 @@ export const en = {
     statistics: 'Records',
     howToPlay: 'Rules',
     settings: 'Settings',
+    showcase: 'YOUR BIGGEST TILE',
+    firstGoal: 'YOUR FIRST GOAL',
+    nextGoal: (v: string) => `Next up: ${v}`,
+    firstGoalNote: 'Start with 2s and 4s. Merge your way up.',
+    showcaseLabel: (tile: string, next: string) => `Your biggest tile is ${tile}. Next goal: ${next}.`,
   },
   game: {
     score: 'SCORE',

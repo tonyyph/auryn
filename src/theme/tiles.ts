@@ -45,9 +45,13 @@ export function tileMaterial(value: number): TileMaterial {
   return PALETTE[65536];
 }
 
-/** Font size from tile side and digit count. ≈33 / 31 / 27 / 23 / 19 at a 72pt tile. */
+/**
+ * Font size from tile side and digit count, for Rowdies Bold (≈0.74 em per wide digit).
+ * ≈35 / 32 / 26 / 20 / 17 / 14 at a 72pt tile: the widest number of each length keeps
+ * clear of the tile's rounded corners (checked in theme.test.ts).
+ */
 export function tileFontSize(tileSide: number, value: number): number {
   const digits = String(value).length;
-  const ratio = digits <= 1 ? 0.46 : digits === 2 ? 0.43 : digits === 3 ? 0.385 : digits === 4 ? 0.335 : digits === 5 ? 0.27 : 0.23;
+  const ratio = digits <= 1 ? 0.48 : digits === 2 ? 0.44 : digits === 3 ? 0.36 : digits === 4 ? 0.28 : digits === 5 ? 0.232 : 0.2;
   return Math.round(tileSide * ratio);
 }
