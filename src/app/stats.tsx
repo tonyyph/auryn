@@ -3,10 +3,11 @@ import { router } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import { Icon } from '../components/Icon';
 import { NumberTile } from '../components/NumberTile';
-import { PrimaryButton, SecondaryButton, Sticker } from '../components/primitives';
+import { dropText, PrimaryButton, SecondaryButton, Sticker } from '../components/primitives';
 import { gameCenterAvailable, showLeaderboard } from '../services/gameCenter';
 import { ScreenShell } from '../components/ScreenShell';
 import { formatNumber, useLanguage, useStrings } from '../i18n';
+import { currentStreak, dateKey } from '../engine';
 import { useAppStore } from '../state/appStore';
 import { alpha, colors, fonts, keyTones, OUTLINE, shade, space, tabular, tileMaterial, type, themed } from '../theme';
 
@@ -14,7 +15,8 @@ export default function Stats() {
   const t = useStrings();
   const lang = useLanguage();
   const stats = useAppStore((s) => s.stats);
-  const empty = stats.totalMoves === 0 && stats.gamesFinished === 0 && stats.bestScore === 0;
+  const daily = useAppStore((s) => s.daily);
+  const empty = stats.totalMoves === 0 && stats.gamesFinished === 0 && stats.bestScore === 0 && daily.played === 0;
 
   if (empty) {
     return (
@@ -58,6 +60,19 @@ export default function Stats() {
         <Card value={Math.max(8, stats.largestTile)} label={t.stats.largest} stat={n(stats.largestTile)} tile={stats.largestTile} />
         <Card value={256} label={t.stats.moves} stat={n(stats.totalMoves)} />
       </View>
+      {daily.played > 0 ? (
+        <View style={styles.section}>
+          <Text style={[styles.sectionLabel, dropText(undefined, 1.5)]} accessibilityRole="header" maxFontSizeMultiplier={1.3}>
+            {t.stats.daily}
+          </Text>
+          <View style={styles.grid}>
+            <Card value={512} label={t.stats.streakNow} stat={`🔥 ${n(currentStreak(daily.last, dateKey(new Date())))}`} />
+            <Card value={1024} label={t.stats.streakBest} stat={n(daily.longest)} />
+            <Card value={128} label={t.stats.dailyBest} stat={n(daily.best)} />
+            <Card value={32} label={t.stats.daysPlayed} stat={n(daily.played)} />
+          </View>
+        </View>
+      ) : null}
       {gameCenterAvailable ? <SecondaryButton label={t.leaderboard.open} icon="stats" onPress={() => showLeaderboard()} /> : null}
     </ScreenShell>
   );
@@ -103,6 +118,8 @@ const styles = themed(() => StyleSheet.create({
   trophyFace: { borderRadius: 24 },
   trophyIcon: { position: 'absolute', right: 14, top: 14, transform: [{ rotate: '12deg' }] },
   trophyValue: { color: keyTones.gold.text },
+  section: { gap: space[2] },
+  sectionLabel: { paddingHorizontal: space[1], fontFamily: fonts.display, fontSize: 12, letterSpacing: 1.4, color: '#FFFFFF' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space[3] },
   card: { flexBasis: '47%', flexGrow: 1, borderRadius: 20, paddingBottom: 5, borderWidth: 2.5, borderColor: OUTLINE, marginBottom: 4, boxShadow: `0 4px 0 0 ${OUTLINE}` },
   cardFace: { flex: 1, minHeight: 124, padding: space[4], gap: 4, borderRadius: 17, overflow: 'hidden' },

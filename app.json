@@ -61,7 +61,17 @@
       "expo-asset",
       "expo-localization",
       "expo-status-bar",
-      "expo-sharing"
+      "expo-sharing",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/android-icon-monochrome.png",
+          "color": "#35D8AC",
+          "defaultChannel": "daily",
+          "enableRemoteNotifications": false
+        }
+      ],
+      "expo-observe"
     ],
     "scheme": "auryn",
     "backgroundColor": "#070B16",

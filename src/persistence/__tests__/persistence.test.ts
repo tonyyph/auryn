@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { boardFromValues, emptyStats, newSession, seededRng } from '../../engine';
-import { parseBoard, parseSession, parseSettings, parseStats, unwrap, wrap } from '../schema';
+import { parseBoard, parseDaily, parseOnboarding, parseSession, parseSettings, parseStats, unwrap, wrap } from '../schema';
 import { KEYS, loadAll } from '../storage';
 import { createWriter } from '../writer';
 
@@ -125,10 +125,28 @@ describe('schema', () => {
       sound: false,
       theme: 'arcade',
       haptics: true,
+      reminders: false,
       reduceMotion: false,
       directionPad: false,
       language: 'vi',
     });
+  });
+
+  it('onboarding from before the reminder and review marks keeps its hint count', () => {
+    expect(parseOnboarding({ hintMoves: 2 })).toEqual({ hintMoves: 2, reminderAsked: false, reviewAskedAt: 0 });
+    expect(parseOnboarding({ hintMoves: 3, reminderAsked: true, reviewAskedAt: 1700000000000 })).toEqual({ hintMoves: 3, reminderAsked: true, reviewAskedAt: 1700000000000 });
+    expect(parseOnboarding('x')).toEqual({ hintMoves: 0, reminderAsked: false, reviewAskedAt: 0 });
+  });
+
+  it('daily totals are backfilled from the last result in older saves', () => {
+    const last = { key: '2026-11-30', score: 900, top: 64, moves: 80, streak: 3, grid: Array(16).fill(0) };
+    const old = parseDaily({ session: null, last, best: 900 });
+    expect(old.longest).toBe(3);
+    expect(old.played).toBe(1);
+    const saved = parseDaily({ session: null, last, best: 900, longest: 7, played: 12 });
+    expect(saved.longest).toBe(7);
+    expect(saved.played).toBe(12);
+    expect(parseDaily({ longest: -1, played: 'x' })).toMatchObject({ longest: 0, played: 0 });
   });
 
   it('keeps a saved theme and drops an unknown one', () => {

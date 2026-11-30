@@ -25,7 +25,7 @@ import {
   type Tile,
   lightUp as lightUpTile,
 } from '../engine';
-import { defaultSettings, emptyDaily, type DailyState, type Language, type Onboarding, type Settings } from '../persistence/schema';
+import { defaultSettings, emptyDaily, emptyOnboarding, type DailyState, type Language, type Onboarding, type Settings } from '../persistence/schema';
 import { loadAll, writers } from '../persistence/storage';
 
 /**
@@ -67,6 +67,7 @@ export interface AppState {
   newGame(): void;
   dismissWin(): void;
   updateSettings(patch: Partial<Settings>): void;
+  updateOnboarding(patch: Partial<Onboarding>): void;
   resetStats(): void;
   /**
    * Puts the day's challenge on the board (starting or resuming it). Returns false when
@@ -106,7 +107,7 @@ export const useAppStore = create<AppState>()((set, get) => ({
   session: newSession(defaultRng),
   stats: emptyStats(),
   settings: defaultSettings('en'),
-  onboarding: { hintMoves: 0 },
+  onboarding: emptyOnboarding(),
   winPending: false,
   transition: { seq: 0, kind: 'reset', fresh: true },
   mode: 'classic',
@@ -151,7 +152,13 @@ export const useAppStore = create<AppState>()((set, get) => ({
       let daily = s.daily;
       if (isGameOver(session.board)) {
         const streak = nextStreak(s.daily.last, day);
-        daily = { session: null, last: dailyResultOf(day, session.board, streak), best: Math.max(s.daily.best, session.board.score) };
+        daily = {
+          session: null,
+          last: dailyResultOf(day, session.board, streak),
+          best: Math.max(s.daily.best, session.board.score),
+          longest: Math.max(s.daily.longest, streak),
+          played: s.daily.played + 1,
+        };
       }
       const events: MissionEvent[] = [{ type: 'move', result: out.result }];
       if (daily !== s.daily) events.push({ type: 'daily' });
@@ -172,7 +179,7 @@ export const useAppStore = create<AppState>()((set, get) => ({
       stats: out.stats,
       ...track(s, [{ type: 'move', result: out.result }]),
       winPending: s.winPending || out.celebrate,
-      onboarding: hintMoves === s.onboarding.hintMoves ? s.onboarding : { hintMoves },
+      onboarding: hintMoves === s.onboarding.hintMoves ? s.onboarding : { ...s.onboarding, hintMoves },
       transition: { seq: s.transition.seq + 1, kind: 'move', result: out.result },
     });
     return out.result;
@@ -255,6 +262,10 @@ export const useAppStore = create<AppState>()((set, get) => ({
 
   updateSettings(patch) {
     set((s) => ({ settings: { ...s.settings, ...patch } }));
+  },
+
+  updateOnboarding(patch) {
+    set((s) => ({ onboarding: { ...s.onboarding, ...patch } }));
   },
 
   resetStats() {

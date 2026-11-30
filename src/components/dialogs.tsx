@@ -1,8 +1,10 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withDelay, withSequence, withTiming } from 'react-native-reanimated';
 import type { DailyResult } from '../engine';
 import { gameCenterAvailable, LEADERBOARDS, showLeaderboard } from '../services/gameCenter';
+import { enableReminders, remindersSupported } from '../services/reminders';
+import { useAppStore } from '../state/appStore';
 import { formatNumber, useLanguage, useStrings } from '../i18n';
 import { useReduceMotion } from '../state/environment';
 import { slab, alpha, colors, fonts, keyTones, space, tabular, type, type KeyTone, themed } from '../theme';
@@ -190,12 +192,42 @@ export function DailyResultModal({ result, onClose, closeLabel, delay = 420, aut
       <View style={styles.actions}>
         <PrimaryButton label={t.share.challengeFriends} onPress={shareImage} loading={busy} trailingIcon="share" tone={keyTones.violet} />
         {gameCenterAvailable ? <SecondaryButton label={t.leaderboard.today} icon="stats" onPress={() => showLeaderboard(LEADERBOARDS.daily)} /> : null}
+        <ReminderOffer />
         <View style={styles.rowCenter}>
           <TextButton label={t.share.shareText} onPress={shareText} />
           <TextButton label={closeLabel} onPress={onClose} />
         </View>
       </View>
     </Overlay>
+  );
+}
+
+/**
+ * Right after a finished daily, the one moment a reminder makes obvious sense: offered once,
+ * and only while it's off. The system permission prompt follows the tap, never a cold launch.
+ */
+function ReminderOffer() {
+  const t = useStrings();
+  const offer = useAppStore((s) => remindersSupported && !s.settings.reminders && !s.onboarding.reminderAsked);
+  const [state, setState] = useState<'idle' | 'busy' | 'on'>('idle');
+  if (state === 'on') {
+    return (
+      <Text style={[type.caption, styles.centerText, { color: colors.text.mint }]} accessibilityLiveRegion="polite">
+        {t.reminder.on}
+      </Text>
+    );
+  }
+  if (!offer) return null;
+  return (
+    <SecondaryButton
+      label={t.reminder.ask}
+      icon="daily"
+      disabled={state === 'busy'}
+      onPress={() => {
+        setState('busy');
+        enableReminders().then((ok) => setState(ok ? 'on' : 'idle'));
+      }}
+    />
   );
 }
 

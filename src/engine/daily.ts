@@ -91,6 +91,11 @@ export function nextStreak(last: Pick<DailyResult, 'key' | 'streak'> | null, key
   return last.key === previousKey(key) ? last.streak + 1 : 1;
 }
 
+/** The streak still alive on `today`: finished today or yesterday, else 0. */
+export function currentStreak(last: Pick<DailyResult, 'key' | 'streak'> | null, today: string): number {
+  return last && (last.key === today || last.key === previousKey(today)) ? last.streak : 0;
+}
+
 /** One emoji per cell, by tile colour family: slate, emerald/ice, violet, gold, beyond. */
 export function cellEmoji(value: number): string {
   if (value === 0) return '⬛';

@@ -15,6 +15,7 @@ import { IconButton, Sticker } from '../components/primitives';
 import { dailyKeyOf, dayNumber, hasProgress, isGameOver, isNewBest, maxTile, type Direction } from '../engine';
 import { shareFromBoard, type ShareData } from '../presentation/share';
 import { feedback } from '../feedback/feedback';
+import { maybeAskForReview } from '../services/review';
 import { useStrings } from '../i18n';
 import { HINT_MOVES, useAppStore } from '../state/appStore';
 import { triggerFlare, useEnvironment } from '../state/environment';
@@ -186,15 +187,27 @@ export default function Game() {
           moves={board.moves}
           daily={!!dayKey}
           onShare={() => setShare(shareFromBoard(board, 'milestone'))}
-          onKeepGoing={() => useAppStore.getState().dismissWin()}
+          onKeepGoing={() => {
+            useAppStore.getState().dismissWin();
+            maybeAskForReview('milestone');
+          }}
           onNewGame={() => {
             useAppStore.getState().dismissWin();
             useAppStore.getState().newGame();
+            maybeAskForReview('milestone');
           }}
         />
       ) : null}
       {showOver && !dialog && !share && dailyResult ? (
-        <DailyResultModal result={dailyResult} closeLabel={t.daily.home} onClose={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
+        <DailyResultModal
+          result={dailyResult}
+          closeLabel={t.daily.home}
+          onClose={() => {
+            if (router.canGoBack()) router.back();
+            else router.replace('/');
+            maybeAskForReview('streak');
+          }}
+        />
       ) : null}
       {showOver && !dialog && !share && !dayKey ? (
         <GameOverModal
@@ -204,9 +217,16 @@ export default function Game() {
           largest={maxTile(board)}
           newBest={isNewBest(session)}
           canUndo={session.undo !== null}
-          onPlayAgain={() => useAppStore.getState().newGame()}
+          onPlayAgain={() => {
+            if (isNewBest(session)) maybeAskForReview('newBest');
+            useAppStore.getState().newGame();
+          }}
           onUndo={() => useAppStore.getState().undo()}
-          onHome={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+          onHome={() => {
+            if (isNewBest(session)) maybeAskForReview('newBest');
+            if (router.canGoBack()) router.back();
+            else router.replace('/');
+          }}
         />
       ) : null}
       <View pointerEvents="none" style={[styles.toast, { top: insets.top + 58 }]}>

@@ -84,6 +84,8 @@ export type Language = 'en' | 'vi';
 export interface Settings {
   sound: boolean;
   haptics: boolean;
+  /** A local reminder for the daily challenge. Only on once the system allowed notifications. */
+  reminders: boolean;
   /** The player's own choice; the system setting is applied on top and cannot be overridden. */
   reduceMotion: boolean;
   language: Language;
@@ -96,6 +98,7 @@ export interface Settings {
 export const defaultSettings = (language: Language): Settings => ({
   sound: true,
   haptics: true,
+  reminders: false,
   reduceMotion: false,
   language,
   directionPad: false,
@@ -109,6 +112,7 @@ export function parseSettings(x: unknown, fallbackLanguage: Language): Settings 
   return {
     sound: bool('sound'),
     haptics: bool('haptics'),
+    reminders: bool('reminders'),
     reduceMotion: bool('reduceMotion'),
     directionPad: bool('directionPad'),
     language: x.language === 'en' || x.language === 'vi' ? x.language : base.language,
@@ -120,10 +124,21 @@ export function parseSettings(x: unknown, fallbackLanguage: Language): Settings 
 export interface Onboarding {
   /** Valid moves seen with the swipe hint visible; the hint retires after a few. */
   hintMoves: number;
+  /** The daily result has offered the reminder once; it doesn't ask again. */
+  reminderAsked: boolean;
+  /** When the store review prompt was last requested (epoch ms), 0 for never. */
+  reviewAskedAt: number;
 }
 
+export const emptyOnboarding = (): Onboarding => ({ hintMoves: 0, reminderAsked: false, reviewAskedAt: 0 });
+
 export function parseOnboarding(x: unknown): Onboarding {
-  return { hintMoves: isObj(x) && isNat(x.hintMoves) ? x.hintMoves : 0 };
+  if (!isObj(x)) return emptyOnboarding();
+  return {
+    hintMoves: isNat(x.hintMoves) ? x.hintMoves : 0,
+    reminderAsked: x.reminderAsked === true,
+    reviewAskedAt: isNat(x.reviewAskedAt) ? x.reviewAskedAt : 0,
+  };
 }
 
 /** Daily challenge progress, kept apart from the classic game and its statistics. */
@@ -134,9 +149,13 @@ export interface DailyState {
   last: DailyResult | null;
   /** Best daily score ever. */
   best: number;
+  /** Longest streak ever reached. */
+  longest: number;
+  /** Days finished, all time. */
+  played: number;
 }
 
-export const emptyDaily = (): DailyState => ({ session: null, last: null, best: 0 });
+export const emptyDaily = (): DailyState => ({ session: null, last: null, best: 0, longest: 0, played: 0 });
 
 const isKey = (x: unknown): x is string => typeof x === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x);
 
@@ -149,11 +168,15 @@ function parseDailyResult(x: unknown): DailyResult | null {
 export function parseDaily(x: unknown): DailyState {
   if (!isObj(x)) return emptyDaily();
   const session = parseSession(x.session);
+  const last = parseDailyResult(x.last);
   return {
     // Only a daily game belongs here.
     session: session && dailyKeyOf(session) ? session : null,
-    last: parseDailyResult(x.last),
+    last,
     best: isNat(x.best) ? x.best : 0,
+    // Saves from before these totals existed: the last result is the best evidence there is.
+    longest: Math.max(isNat(x.longest) ? x.longest : 0, last?.streak ?? 0),
+    played: Math.max(isNat(x.played) ? x.played : 0, last ? 1 : 0),
   };
 }
 

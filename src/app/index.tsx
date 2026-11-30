@@ -10,7 +10,7 @@ import { Icon, type IconName } from '../components/Icon';
 import { MissionsSheet, useMissionCount } from '../components/missions';
 import { Badge, dropText, IconButton, Key, KeyLabel, Ribbon, Sticker, STROKE, Surface } from '../components/primitives';
 import { Shimmer } from '../components/Shimmer';
-import { dailyKeyOf, dateKey, dayNumber, isGameOver, maxTile, previousKey } from '../engine';
+import { dailyKeyOf, dateKey, dayNumber, isGameOver, maxTile, currentStreak } from '../engine';
 import { formatNumber, useLanguage, useStrings } from '../i18n';
 import { useAppStore } from '../state/appStore';
 import { useReduceMotion } from '../state/environment';
@@ -226,7 +226,7 @@ function TopBar({ today, onSettings }: { today: string; onSettings: () => void }
   const lang = useLanguage();
   const best = useAppStore((s) => s.stats.bestScore);
   const last = useAppStore((s) => s.daily.last);
-  const streak = last && (last.key === today || last.key === previousKey(today)) ? last.streak : 0;
+  const streak = currentStreak(last, today);
   return (
     <View style={styles.topBar}>
       <ResourceBar

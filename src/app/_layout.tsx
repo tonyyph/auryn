@@ -8,9 +8,12 @@ import { StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuroraBackground } from '../components/AuroraBackground';
+import { CrashScreen } from '../components/CrashScreen';
 import { ScreenFade } from '../components/ScreenFade';
 import { initFeedback, stopAllSounds } from '../feedback/feedback';
 import { startGameCenter } from '../services/gameCenter';
+import { markInteractive, reportError } from '../services/observe';
+import { startReminders, syncReminders } from '../services/reminders';
 import { deviceLanguage } from '../i18n';
 import { flushAll } from '../persistence/storage';
 import { useAppStore } from '../state/appStore';
@@ -18,6 +21,9 @@ import { useEnvironmentListeners, useReduceMotion } from '../state/environment';
 import { colors, setSkin } from '../theme';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
+
+/** A screen that throws shows a plain recovery screen (and is reported) instead of a blank app. */
+export const ErrorBoundary = CrashScreen;
 
 // Navigation surfaces stay transparent so the one shared aurora shows through every screen.
 const theme = {
@@ -47,7 +53,10 @@ export default function RootLayout() {
     useAppStore
       .getState()
       .hydrate(deviceLanguage())
-      .catch(() => setHydrateFailed(true));
+      .catch((e) => {
+        reportError(e);
+        setHydrateFailed(true);
+      });
     initFeedback().catch(() => {});
   }, []);
 
@@ -55,6 +64,8 @@ export default function RootLayout() {
   const onBackground = useCallback(() => {
     stopAllSounds();
     flushAll().catch(() => {});
+    // The day may have changed since the last plan; re-plan with the latest result.
+    void syncReminders();
   }, []);
   useEnvironmentListeners(onBackground);
 
@@ -64,7 +75,11 @@ export default function RootLayout() {
     if (!ready) return;
     SplashScreen.hideAsync().catch(() => {});
     // After the saved records are loaded, so the first submission is the real best.
-    if (hydrated) startGameCenter();
+    markInteractive();
+    if (hydrated) {
+      startGameCenter();
+      startReminders();
+    }
   }, [ready, hydrated]);
 
   return (

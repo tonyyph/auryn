@@ -5,7 +5,7 @@ import { dateKey, emptyStats, scriptedRng, seededRng, type Board } from '../engi
 import { PRESETS } from '../dev/presets';
 import { setSoundLog } from '../feedback/feedback';
 import { homeIntro } from '../components/home/intro';
-import { emptyDaily } from '../persistence/schema';
+import { emptyDaily, emptyOnboarding } from '../persistence/schema';
 import { showLeaderboard } from '../services/gameCenter';
 import { setRng, useAppStore } from '../state/appStore';
 
@@ -30,7 +30,7 @@ function DevLink() {
     if (p.pad) s.updateSettings({ directionPad: p.pad === '1' });
     if (p.theme === 'arcade' || p.theme === 'aurora' || p.theme === 'sunset') s.updateSettings({ theme: p.theme });
     if (p.rm) s.updateSettings({ reduceMotion: p.rm === '1' });
-    if (p.reset === 'stats') useAppStore.setState({ stats: emptyStats(), onboarding: { hintMoves: 0 } });
+    if (p.reset === 'stats') useAppStore.setState({ stats: emptyStats(), onboarding: emptyOnboarding() });
     if (p.seed) setRng(scriptedRng([0, 0.5]));
     if (p.sfxlog) {
       setSoundLog(p.sfxlog === '1');
@@ -58,7 +58,7 @@ function DevLink() {
     }
     // state=fresh|resume|daily: the Home acceptance states. (Daily done: daily=end&moves=right.)
     if (p.state === 'fresh') {
-      useAppStore.setState({ stats: emptyStats(), daily: emptyDaily(), onboarding: { hintMoves: 0 } });
+      useAppStore.setState({ stats: emptyStats(), daily: emptyDaily(), onboarding: emptyOnboarding() });
       s.newGame();
     }
     if (p.state === 'resume' || p.state === 'daily') {

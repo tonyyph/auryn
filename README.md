@@ -9,11 +9,10 @@ drop. Buttons, tiles, counters, panels, ribbons, stickers and red badges all sha
 (`src/components/primitives.tsx`, `NumberTile`). Colour has jobs: green is Play, gold is
 achievement, violet is the daily, blue is secondary, ink is neutral. Home is a game lobby: record and streak resource bars, the wordmark with the core move drawn in real
 tiles (the player's best merge, e.g. 1024 + 1024 → 2048, or 2 + 2 → 4 with "Swipe to merge two
-equal tiles" for a new player), one champagne Play / Continue, the violet daily challenge, and
+equal tiles" for a new player), one green Play / Continue, the violet daily challenge, and
 four light nav items. The merge plays once per real arrival on Home (`src/components/home/`),
 with a light band across the background; its resting frame is the Reduce Motion and screenshot
-layout. Colour has jobs: mint is the aurora and merge feedback, champagne is achievement and the
-main call to action, violet is the daily. The game HUD shows a large score, a tilted record plate
+layout. The game HUD shows a large score, a tilted record plate
 with a "NEW BEST!" sticker, a ladder of the next tiles to reach, corner brackets around the board,
 a "COMBO ×N" or "512!" callout, and a dock of Undo (its pip shows the single charge), the Aurora meter, Restart and Rules. Copy is written
 in a game voice in English and Vietnamese.
@@ -66,6 +65,8 @@ pnpm start          # Metro; press i / a, or scan with Expo Go 58
 pnpm ios            # build and run iOS locally; requires Xcode and CocoaPods
 pnpm android        # expo start --android
 pnpm web            # browser build (arrow keys work there)
+pnpm assets         # regenerate icon, splash and aurora layers (tools/generate-assets.mjs)
+pnpm sounds         # regenerate the sound effects (tools/generate-sounds.mjs)
 ```
 
 The iOS command clears inherited `GEM_HOME` and `GEM_PATH` so CocoaPods uses the gems
@@ -75,8 +76,10 @@ Stack: Expo SDK 58, React Native 0.88, Expo Router 58, Reanimated 4.7 / Worklets
 Gesture Handler 3.3 (hook API), expo-audio, expo-haptics, AsyncStorage, Zustand. Versions
 were resolved with `npx expo install`, and `npx expo-doctor` passes 20/20.
 
-**Expo Go is enough.** Every native module used ships in Expo Go 58, so no development build
-is needed. For a standalone build, use `npx expo run:ios|android` (local) or `eas build`
+**Expo Go runs the game.** Everything you play with ships in Expo Go 58. Three things only work
+in a development or store build and switch themselves off in Expo Go: Game Center (the local
+`modules/game-center`), error reporting (`expo-observe`) and, on Android, notifications. For the
+full app use a development build. For a standalone build, use `npx expo run:ios|android` (local) or `eas build`
 (the bundle id is `com.auryn.numbers`).
 
 ## TestFlight

@@ -1,5 +1,6 @@
 import { dailyKeyOf, isGameOver, seededRng, type Board } from '../../engine';
 import { setRng, useAppStore } from '../appStore';
+import { emptyDaily } from '../../persistence/schema';
 
 jest.mock('../../persistence/storage', () => ({
   loadAll: jest.fn(),
@@ -26,7 +27,7 @@ describe('daily mode in the store', () => {
   beforeEach(() => {
     setRng(seededRng(1));
     useAppStore.getState().newGame();
-    useAppStore.setState({ mode: 'classic', parked: null, daily: { session: null, last: null, best: 0 } });
+    useAppStore.setState({ mode: 'classic', parked: null, daily: emptyDaily() });
   });
 
   it('parks the classic game, plays the daily, and brings the classic game back intact', () => {
@@ -60,6 +61,8 @@ describe('daily mode in the store', () => {
     expect(isGameOver(s.session.board)).toBe(true);
     expect(s.daily.last?.key).toBe(TODAY);
     expect(s.daily.last?.streak).toBe(3);
+    expect(s.daily.longest).toBe(3);
+    expect(s.daily.played).toBe(1);
     expect(s.daily.best).toBe(s.session.board.score);
 
     useAppStore.getState().leaveDaily();

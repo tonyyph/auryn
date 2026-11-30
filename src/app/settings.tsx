@@ -1,13 +1,14 @@
 import Constants from 'expo-constants';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useState, type ReactNode } from 'react';
-import { AccessibilityInfo, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { AccessibilityInfo, Alert, Linking, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { ConfirmDialog, HowToPlaySheet } from '../components/dialogs';
 import { Icon, type IconName } from '../components/Icon';
 import { dropText, Key, KeyLabel, SecondaryButton, Surface } from '../components/primitives';
 import { ScreenShell } from '../components/ScreenShell';
 import { feedback } from '../feedback/feedback';
+import { enableReminders, remindersSupported } from '../services/reminders';
 import { useStrings } from '../i18n';
 import type { Language } from '../persistence/schema';
 import { useAppStore } from '../state/appStore';
@@ -44,6 +45,24 @@ export default function Settings() {
           <Surface radius={22}>
             <ToggleRow icon="sound" label={t.settings.sound} value={settings.sound} onChange={(v) => update({ sound: v })} />
             <ToggleRow icon="haptics" label={t.settings.haptics} value={settings.haptics} onChange={(v) => update({ haptics: v })} />
+            {remindersSupported ? (
+              <ToggleRow
+                icon="daily"
+                label={t.settings.reminder}
+                description={t.settings.reminderBody}
+                value={settings.reminders}
+                onChange={(v) => {
+                  if (!v) return update({ reminders: false });
+                  enableReminders().then((ok) => {
+                    if (ok) return;
+                    Alert.alert(t.settings.reminderDeniedTitle, t.settings.reminderDeniedBody, [
+                      { text: t.settings.cancel, style: 'cancel' },
+                      { text: t.settings.openSettings, onPress: () => Linking.openSettings().catch(() => {}) },
+                    ]);
+                  });
+                }}
+              />
+            ) : null}
             <ToggleRow
               icon="motion"
               label={t.settings.reduceMotion}

@@ -10,7 +10,8 @@
       "ios": {
         "buildConfiguration": "Release",
         "simulator": false
-      }
+      },
+      "uploadSourceMaps": true
     }
   },
   "submit": {
