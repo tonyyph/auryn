@@ -149,6 +149,13 @@ describe('schema', () => {
     expect(parseDaily({ longest: -1, played: 'x' })).toMatchObject({ longest: 0, played: 0 });
   });
 
+  it('keeps a well-formed rival and drops a broken one', () => {
+    const rival = { key: '2026-12-01', score: 840, top: 64 };
+    expect(parseDaily({ rival }).rival).toEqual(rival);
+    expect(parseDaily({ rival: { ...rival, top: 65 } }).rival).toBeNull();
+    expect(parseDaily({}).rival).toBeNull();
+  });
+
   it('keeps a saved theme and drops an unknown one', () => {
     expect(parseSettings({ theme: 'aurora' }, 'en').theme).toBe('aurora');
     expect(parseSettings({ theme: 'neon' }, 'en').theme).toBe('arcade');

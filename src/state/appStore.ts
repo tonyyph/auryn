@@ -24,6 +24,7 @@ import {
   type Stats,
   type Tile,
   lightUp as lightUpTile,
+  type Challenge,
 } from '../engine';
 import { defaultSettings, emptyDaily, emptyOnboarding, type DailyState, type Language, type Onboarding, type Settings } from '../persistence/schema';
 import { loadAll, writers } from '../persistence/storage';
@@ -74,6 +75,8 @@ export interface AppState {
    * today's challenge is already finished.
    */
   enterDaily(today: string): boolean;
+  /** Remembers a friend's score to beat on that day's board (the latest link wins). */
+  setRival(challenge: Challenge): void;
   /** Back to the classic game, keeping an unfinished daily for later. */
   leaveDaily(): void;
   /** Rolls missions over to `today` if the day has changed. */
@@ -158,6 +161,7 @@ export const useAppStore = create<AppState>()((set, get) => ({
           best: Math.max(s.daily.best, session.board.score),
           longest: Math.max(s.daily.longest, streak),
           played: s.daily.played + 1,
+          rival: s.daily.rival,
         };
       }
       const events: MissionEvent[] = [{ type: 'move', result: out.result }];
@@ -223,6 +227,10 @@ export const useAppStore = create<AppState>()((set, get) => ({
       transition: { seq: s.transition.seq + 1, kind: 'reset', fresh: true },
     });
     return true;
+  },
+
+  setRival(challenge) {
+    set((s) => ({ daily: { ...s.daily, rival: challenge } }));
   },
 
   leaveDaily() {

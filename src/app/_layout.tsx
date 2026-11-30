@@ -103,6 +103,7 @@ export default function RootLayout() {
             <Stack.Screen name="game" options={{ gestureEnabled: false }} />
             <Stack.Screen name="stats" />
             <Stack.Screen name="settings" />
+            <Stack.Screen name="challenge" />
             <Stack.Screen name="dev" options={{ animation: 'none' }} />
             <Stack.Screen name="preview" />
           </Stack>

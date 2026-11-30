@@ -18,6 +18,7 @@ describe('share data', () => {
     expect(msg).toContain('12.480');
     expect(msg).toContain('1.024');
     expect(msg).toContain('⬛⬛⬛⬛\n⬛⬛⬛⬛');
+    expect(msg).toContain('https://auryn-play.vercel.app/c/2026-12-03?s=12480&t=1024');
   });
 
   it('writes a plain brag for a classic run', () => {

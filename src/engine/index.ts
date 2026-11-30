@@ -5,3 +5,4 @@ export * from './session';
 export * from './daily';
 export * from './aurora';
 export * from './missions';
+export * from './challenge';

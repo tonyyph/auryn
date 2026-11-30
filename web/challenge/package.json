@@ -1,0 +1,6 @@
+{
+  "name": "auryn-challenge",
+  "private": true,
+  "type": "module",
+  "description": "Landing page for Auryn daily challenge links: /c/<day>?s=<score>&t=<top tile>"
+}

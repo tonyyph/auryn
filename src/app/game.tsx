@@ -16,7 +16,7 @@ import { dailyKeyOf, dayNumber, hasProgress, isGameOver, isNewBest, maxTile, typ
 import { shareFromBoard, type ShareData } from '../presentation/share';
 import { feedback } from '../feedback/feedback';
 import { maybeAskForReview } from '../services/review';
-import { useStrings } from '../i18n';
+import { formatNumber, useLanguage, useStrings } from '../i18n';
 import { HINT_MOVES, useAppStore } from '../state/appStore';
 import { triggerFlare, useEnvironment } from '../state/environment';
 import { colors, computeGameLayout, fonts, keyTones, space, type, themed } from '../theme';
@@ -36,6 +36,8 @@ export default function Game() {
   const active = useEnvironment((s) => s.active);
   const dayKey = useAppStore((s) => (s.mode === 'daily' ? dailyKeyOf(s.session) : null));
   const dailyResult = useAppStore((s) => (dayKey && s.daily.last?.key === dayKey ? s.daily.last : null));
+  const rival = useAppStore((s) => (dayKey && s.daily.rival?.key === dayKey ? s.daily.rival : null));
+  const lang = useLanguage();
   const [share, setShare] = useState<ShareData | null>(null);
   const [aiming, setAiming] = useState(false);
   const boardRef = useRef<GameBoardHandle>(null);
@@ -151,6 +153,8 @@ export default function Game() {
           <Text style={[type.caption, styles.hint, styles.aim]} accessibilityLiveRegion="polite">
             {t.aurora.aim}
           </Text>
+        ) : rival ? (
+          <Text style={[type.caption, styles.hint, styles.target]}>{t.challenge.target(formatNumber(rival.score, lang))}</Text>
         ) : (
           <Animated.Text style={[type.caption, styles.hint, hintStyle]} accessibilityElementsHidden={hintMoves >= HINT_MOVES}>
             {t.game.hint}
@@ -247,5 +251,6 @@ const styles = themed(() => StyleSheet.create({
   topBar: { height: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   boardWrap: { alignItems: 'center' },
   aim: { color: colors.aurora.mint },
+  target: { color: colors.aurora.champagne },
   hint: { textAlign: 'center', color: colors.text.secondary, minHeight: 18, fontFamily: fonts.bold },
 }));

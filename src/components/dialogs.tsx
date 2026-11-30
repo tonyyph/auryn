@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withDelay, withSequence, withTiming } from 'react-native-reanimated';
-import type { DailyResult } from '../engine';
+import { versus, type DailyResult } from '../engine';
 import { gameCenterAvailable, LEADERBOARDS, showLeaderboard } from '../services/gameCenter';
 import { enableReminders, remindersSupported } from '../services/reminders';
 import { useAppStore } from '../state/appStore';
@@ -177,6 +177,16 @@ export function DailyResultModal({ result, onClose, closeLabel, delay = 420, aut
   const { width } = useWindowDimensions();
   const data = shareFromDaily(result);
   const { card, busy, error, shareImage, shareText } = useShareCapture(data);
+  const lang = useLanguage();
+  const rival = useAppStore((s) => (s.daily.rival?.key === result.key ? s.daily.rival : null));
+  const outcome = rival ? versus(result.score, rival.score) : null;
+  const body = !rival
+    ? t.daily.resultBody
+    : outcome === 'win'
+      ? t.challenge.resultWin(formatNumber(rival.score, lang))
+      : outcome === 'tie'
+        ? t.challenge.resultTie
+        : t.challenge.resultLose(formatNumber(rival.score - result.score, lang));
   // Dev only (auryn://dev?screen=result-share): run the real "Challenge friends" path once.
   useEffect(() => {
     if (!__DEV__ || !autoShare) return;
@@ -186,7 +196,7 @@ export function DailyResultModal({ result, onClose, closeLabel, delay = 420, aut
   }, [autoShare]);
   return (
     <Overlay delay={delay} onDismiss={onClose}>
-      <Title sticker={t.daily.resultEyebrow} stickerTone={keyTones.violet} title={t.daily.resultTitle(result.day)} body={t.daily.resultBody} />
+      <Title sticker={t.daily.resultEyebrow} stickerTone={keyTones.violet} title={t.daily.resultTitle(result.day)} body={body} />
       <CardPreview data={data} cardRef={card} maxWidth={Math.min(260, width - space[5] * 2 - space[6] * 2)} />
       {error ? <Text style={[type.caption, styles.centerText, { color: colors.state.destructive }]}>{t.share.failed}</Text> : null}
       <View style={styles.actions}>

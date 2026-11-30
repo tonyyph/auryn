@@ -56,6 +56,7 @@ describe('daily mode in the store', () => {
   it('records the result and streak at game over, then refuses a second run that day', () => {
     useAppStore.getState().enterDaily(TODAY);
     useAppStore.setState((s) => ({ session: { ...s.session, board: lockedSoon }, daily: { ...s.daily, last: { key: '2026-12-02', day: 6, score: 1, top: 2, moves: 1, grid: Array(16).fill(0), streak: 2 } } }));
+    useAppStore.getState().setRival({ key: TODAY, score: 5, top: 4 });
     useAppStore.getState().move('right');
     const s = useAppStore.getState();
     expect(isGameOver(s.session.board)).toBe(true);
@@ -63,6 +64,7 @@ describe('daily mode in the store', () => {
     expect(s.daily.last?.streak).toBe(3);
     expect(s.daily.longest).toBe(3);
     expect(s.daily.played).toBe(1);
+    expect(s.daily.rival).toEqual({ key: TODAY, score: 5, top: 4 });
     expect(s.daily.best).toBe(s.session.board.score);
 
     useAppStore.getState().leaveDaily();

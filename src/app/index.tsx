@@ -16,7 +16,6 @@ import { useAppStore } from '../state/appStore';
 import { useReduceMotion } from '../state/environment';
 import { alpha, easing, fonts, keyTones, OUTLINE, space, tabular, type, type KeyTone, skin, themed } from '../theme';
 
-let launchedIntoGame = false;
 
 const LOGO_TILT = [-7, 4, -3, 6, -5];
 
@@ -59,7 +58,7 @@ export default function Home() {
       useAppStore.getState().refreshMissions(day);
       setToday(day);
       const s = useAppStore.getState();
-      const passingThrough = !launchedIntoGame && s.session.board.moves > 0 && !isGameOver(s.session.board);
+      const passingThrough = !homeIntro.launched && s.session.board.moves > 0 && !isGameOver(s.session.board);
       const input = s.stats.largestTile >= 4 ? s.stats.largestTile / 2 : 2;
       if (!passingThrough && !homeIntro.still && homeIntro.playedFor !== input) {
         homeIntro.playedFor = input;
@@ -71,12 +70,12 @@ export default function Home() {
 
   // Returning players go straight back to their run on cold launch; Home stays underneath.
   useEffect(() => {
-    if (first.current && !launchedIntoGame && inProgress) {
-      launchedIntoGame = true;
+    if (first.current && !homeIntro.launched && inProgress) {
+      homeIntro.launched = true;
       router.push('/game');
     }
     first.current = false;
-    launchedIntoGame = true;
+    homeIntro.launched = true;
   }, [inProgress]);
 
   const pad = width < 360 ? space[4] : space[5];

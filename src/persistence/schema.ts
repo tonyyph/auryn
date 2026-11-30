@@ -1,5 +1,5 @@
 import { SKIN_IDS, type SkinId } from '../theme/skins';
-import { AURORA_MAX, dailyKeyOf, missionById, type MissionsState, dayNumber, emptyStats, type Board, type DailyResult, type Session, type Stats, type Tile } from '../engine';
+import { AURORA_MAX, parseChallenge, type Challenge, dailyKeyOf, missionById, type MissionsState, dayNumber, emptyStats, type Board, type DailyResult, type Session, type Stats, type Tile } from '../engine';
 
 export const SCHEMA_VERSION = 1;
 
@@ -153,9 +153,11 @@ export interface DailyState {
   longest: number;
   /** Days finished, all time. */
   played: number;
+  /** A friend's score to beat on that day's board, from a challenge link. */
+  rival: Challenge | null;
 }
 
-export const emptyDaily = (): DailyState => ({ session: null, last: null, best: 0, longest: 0, played: 0 });
+export const emptyDaily = (): DailyState => ({ session: null, last: null, best: 0, longest: 0, played: 0, rival: null });
 
 const isKey = (x: unknown): x is string => typeof x === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x);
 
@@ -177,6 +179,7 @@ export function parseDaily(x: unknown): DailyState {
     // Saves from before these totals existed: the last result is the best evidence there is.
     longest: Math.max(isNat(x.longest) ? x.longest : 0, last?.streak ?? 0),
     played: Math.max(isNat(x.played) ? x.played : 0, last ? 1 : 0),
+    rival: isObj(x.rival) ? parseChallenge({ d: x.rival.key, s: x.rival.score, t: x.rival.top }) : null,
   };
 }
 

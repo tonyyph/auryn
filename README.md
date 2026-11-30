@@ -44,6 +44,26 @@ Dev links for the Home states: `auryn://dev?state=fresh&screen=home&still=1` (ne
 daily through the real flow), `screen=result` (see result from Home). `still=1` pins the hero to
 its resting frame for screenshots.
 
+**Challenge links.** A shared daily result carries a link,
+`https://auryn-play.vercel.app/c/<day>?s=<score>&t=<top tile>`. The page (`web/challenge`, Vercel
+project `auryn-play`, one function at `api/c.js`) titles itself per link for message previews
+("Beat 12,840 on Auryn Daily #4"), opens the app with `auryn://challenge?d=…&s=…&t=…`, and offers
+the store once `APP_STORE_URL` is set on the Vercel project. In the app (`src/app/challenge.tsx`)
+today's challenge can be accepted at once; the score to beat shows under the board, and the
+result says who won. Links to another day explain themselves and point to today. The link is
+only a target: nothing in it is trusted beyond being well-formed (`src/engine/challenge.ts`).
+Dev: `auryn://challenge?d=<today>&s=1200&t=128`.
+
+**Daily reminder.** Off until the player asks for it (a "Remind me tomorrow" button on the
+first daily result, or Settings). Local notifications only: up to three evenings at 7 PM are
+scheduled on the device and re-planned when the result, the switch or the language changes and
+when the app goes to the background (`src/presentation/reminders.ts`, `src/services/reminders.ts`).
+
+**Review prompt and error reporting.** The store's rating prompt is requested after 2048, a new
+best (from the third run) or a 3-day streak, at most once per 120 days (`src/services/review.ts`).
+Expo Observe records JavaScript errors, native crashes and time-to-interactive in release builds;
+a screen that throws shows a plain "Try again" screen (`src/components/CrashScreen.tsx`).
+
 **Aurora meter.** Merges of 8+ charge it (+1 more for a multi-merge swipe), up to 20.
 Full, it lights up any one tile: the tile is removed, nothing spawns, the meter empties.
 The charge lives on the board, so undo takes it back, and a locked board with a full meter is
