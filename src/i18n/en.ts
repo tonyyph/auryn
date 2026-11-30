@@ -227,6 +227,7 @@ export const en = {
     eyebrow: 'FRIEND CHALLENGE',
     title: (n: number) => `Daily challenge #${n}`,
     body: (score: string) => `A friend scored ${score}. Same board, same new tiles. Can you beat it?`,
+    playedBody: (score: string) => `A friend scored ${score} on the board you already played today. Here’s how you compare.`,
     theirs: 'To beat',
     yours: 'You',
     accept: 'Accept challenge',

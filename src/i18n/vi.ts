@@ -228,6 +228,7 @@ export const vi: Strings = {
     eyebrow: 'THÁCH ĐẤU TỪ BẠN BÈ',
     title: (n: number) => `Thử thách ngày #${n}`,
     body: (score: string) => `Bạn của bạn ghi ${score} điểm. Cùng bàn cờ, cùng ô mới. Bạn vượt được không?`,
+    playedBody: (score: string) => `Bạn của bạn ghi ${score} điểm trên bàn hôm nay bạn đã chơi. Đây là kết quả so tài.`,
     theirs: 'Cần vượt',
     yours: 'Bạn',
     accept: 'Nhận thách đấu',

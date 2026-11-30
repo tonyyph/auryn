@@ -1,0 +1,10 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["YC5GD8U2GQ.com.auryn.numbers"],
+        "components": [{ "/": "/c/*", "comment": "Daily challenge links open the app" }]
+      }
+    ]
+  }
+}

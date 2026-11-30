@@ -12,6 +12,7 @@ import { useAppStore } from '../state/appStore';
 export const remindersSupported = Platform.OS === 'ios' || Platform.OS === 'android';
 
 const CHANNEL = 'daily';
+const REMINDER_KIND = 'daily-reminder';
 
 // While the app is open the player can already see the daily: don't show a banner on top.
 if (remindersSupported) {
@@ -68,13 +69,33 @@ async function run() {
     }
     for (const r of planReminders(new Date(), daily.last, t)) {
       await Notifications.scheduleNotificationAsync({
-        content: { title: r.title, body: r.body, sound: true },
+        content: { title: r.title, body: r.body, sound: true, data: { kind: REMINDER_KIND } },
         trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: r.date, channelId: CHANNEL },
       });
     }
   } catch {
     // Reminders are a nicety; a failure here must never reach the game.
   }
+}
+
+/**
+ * Calls `open` when the player taps a daily reminder: once for the tap that launched the app,
+ * then for every later tap. Returns the unsubscribe.
+ */
+export function onReminderOpened(open: () => void): () => void {
+  if (!remindersSupported) return () => {};
+  const handle = (r: Notifications.NotificationResponse | null) => {
+    if (r?.notification.request.content.data?.kind !== REMINDER_KIND) return;
+    Notifications.clearLastNotificationResponse();
+    open();
+  };
+  try {
+    handle(Notifications.getLastNotificationResponse());
+  } catch {
+    // No launch response.
+  }
+  const sub = Notifications.addNotificationResponseReceivedListener(handle);
+  return () => sub.remove();
 }
 
 let started = false;

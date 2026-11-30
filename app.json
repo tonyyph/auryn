@@ -15,7 +15,10 @@
       "infoPlist": {},
       "entitlements": {
         "com.apple.developer.game-center": true
-      }
+      },
+      "associatedDomains": [
+        "applinks:auryn-play.vercel.app"
+      ]
     },
     "android": {
       "package": "com.auryn.numbers",

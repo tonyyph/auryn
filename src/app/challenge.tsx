@@ -53,7 +53,7 @@ export default function ChallengeScreen() {
   const heading =
     status === 'past' ? t.challenge.pastTitle : status === 'future' ? t.challenge.futureTitle : t.challenge.title(dayNumber(challenge.key));
   const body =
-    status === 'past' ? t.challenge.pastBody : status === 'future' ? t.challenge.futureBody : t.challenge.body(n(challenge.score));
+    status === 'past' ? t.challenge.pastBody : status === 'future' ? t.challenge.futureBody : status === 'played' ? t.challenge.playedBody(n(challenge.score)) : t.challenge.body(n(challenge.score));
 
   return (
     <ScreenShell title={heading}>

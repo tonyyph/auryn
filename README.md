@@ -48,7 +48,10 @@ its resting frame for screenshots.
 `https://auryn-play.vercel.app/c/<day>?s=<score>&t=<top tile>`. The page (`web/challenge`, Vercel
 project `auryn-play`, one function at `api/c.js`) titles itself per link for message previews
 ("Beat 12,840 on Auryn Daily #4"), opens the app with `auryn://challenge?d=…&s=…&t=…`, and offers
-the store once `APP_STORE_URL` is set on the Vercel project. In the app (`src/app/challenge.tsx`)
+the store once `APP_STORE_URL` is set on the Vercel project. On iOS the link itself is a
+universal link (`applinks:auryn-play.vercel.app`, served from `web/challenge/public/.well-known`,
+team `YC5GD8U2GQ`): with the app installed it opens `src/app/c/[day].tsx` directly; this only
+works in signed device builds, not in the simulator. In the app (`src/app/challenge.tsx`)
 today's challenge can be accepted at once; the score to beat shows under the board, and the
 result says who won. Links to another day explain themselves and point to today. The link is
 only a target: nothing in it is trusted beyond being well-formed (`src/engine/challenge.ts`).
@@ -58,6 +61,7 @@ Dev: `auryn://challenge?d=<today>&s=1200&t=128`.
 first daily result, or Settings). Local notifications only: up to three evenings at 7 PM are
 scheduled on the device and re-planned when the result, the switch or the language changes and
 when the app goes to the background (`src/presentation/reminders.ts`, `src/services/reminders.ts`).
+Tapping a reminder opens today's board, or today's result once it's done.
 
 **Review prompt and error reporting.** The store's rating prompt is requested after 2048, a new
 best (from the third run) or a 3-day streak, at most once per 120 days (`src/services/review.ts`).
@@ -76,6 +80,14 @@ any mode, shown from the Home pill, with an in-game banner when one completes.
 submits the classic best (`auryn.best`) and daily scores (`auryn.daily`, a recurring daily
 leaderboard), and opens the leaderboards. Both leaderboards must be created in App Store
 Connect. The module is absent on Android, web and Expo Go, and the buttons hide there.
+
+## Checks
+
+`pnpm verify` runs typecheck, lint and Jest; GitHub Actions runs the same on every push to
+`master` and every pull request (`.github/workflows/ci.yml`), plus the store metadata limits.
+Engine, persistence and presentation are unit-tested; screens are tested with React Native
+Testing Library (`src/app/__tests__`), with Reanimated, Worklets and expo-audio mocked in
+`jest.setup.js`.
 
 ## Run it
 

@@ -1,6 +1,6 @@
 import { Manrope_400Regular, Manrope_500Medium, Manrope_600SemiBold, Manrope_700Bold, Manrope_800ExtraBold, useFonts } from '@expo-google-fonts/manrope';
 import { Rowdies_400Regular, Rowdies_700Bold } from '@expo-google-fonts/rowdies';
-import { DarkTheme, Stack, ThemeProvider, usePathname } from 'expo-router';
+import { DarkTheme, router, Stack, ThemeProvider, usePathname } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useState } from 'react';
@@ -13,7 +13,9 @@ import { ScreenFade } from '../components/ScreenFade';
 import { initFeedback, stopAllSounds } from '../feedback/feedback';
 import { startGameCenter } from '../services/gameCenter';
 import { markInteractive, reportError } from '../services/observe';
-import { startReminders, syncReminders } from '../services/reminders';
+import { onReminderOpened, startReminders, syncReminders } from '../services/reminders';
+import { homeIntro } from '../components/home/intro';
+import { dateKey } from '../engine';
 import { deviceLanguage } from '../i18n';
 import { flushAll } from '../persistence/storage';
 import { useAppStore } from '../state/appStore';
@@ -82,6 +84,16 @@ export default function RootLayout() {
     }
   }, [ready, hydrated]);
 
+  // A tapped daily reminder opens today's board (or today's result once it's done).
+  useEffect(() => {
+    if (!ready || !hydrated) return;
+    return onReminderOpened(() => {
+      homeIntro.launched = true;
+      if (useAppStore.getState().enterDaily(dateKey(new Date()))) router.push('/game');
+      else router.push({ pathname: '/', params: { result: '1' } });
+    });
+  }, [ready, hydrated]);
+
   return (
     <GestureHandlerRootView style={styles.root}>
       <SafeAreaProvider>
@@ -104,6 +116,7 @@ export default function RootLayout() {
             <Stack.Screen name="stats" />
             <Stack.Screen name="settings" />
             <Stack.Screen name="challenge" />
+            <Stack.Screen name="c/[day]" options={{ animation: 'none' }} />
             <Stack.Screen name="dev" options={{ animation: 'none' }} />
             <Stack.Screen name="preview" />
           </Stack>

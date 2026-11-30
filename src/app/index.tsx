@@ -308,7 +308,15 @@ function DailyCard({ width, today, onPlay, onResult, compact }: { width: number;
   const done = last?.key === today;
   const running = !done && daily.session !== null && dailyKeyOf(daily.session) === today && daily.session.board.moves > 0 ? daily.session : null;
   const tone = keyTones.violet;
-  const line = done ? t.daily.done(formatNumber(last.score, lang)) : running ? t.daily.inProgress(formatNumber(running.board.score, lang)) : t.daily.invite;
+  // A friend's challenge for today names the score to beat until the run is done.
+  const rival = !done && daily.rival?.key === today ? daily.rival : null;
+  const line = done
+    ? t.daily.done(formatNumber(last.score, lang))
+    : running
+      ? t.daily.inProgress(formatNumber(running.board.score, lang)) + (rival ? ` · ${t.challenge.target(formatNumber(rival.score, lang))}` : '')
+      : rival
+        ? t.challenge.target(formatNumber(rival.score, lang))
+        : t.daily.invite;
   const action = done ? t.daily.viewResult : running ? t.daily.continue : t.daily.play;
   const go = done ? t.daily.goResult : running ? t.daily.goContinue : t.daily.goPlay;
   const { fontScale } = useWindowDimensions();
