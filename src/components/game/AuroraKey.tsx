@@ -1,7 +1,7 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useRef } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
+import Animated, { cancelAnimation, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import { AURORA_MAX, chargeOf } from '../../engine';
 import { feedback } from '../../feedback/feedback';
 import { useStrings } from '../../i18n';
@@ -15,9 +15,10 @@ const AURORA_TONE: KeyTone = { top: '#B8FBEA', bottom: '#86D9F0', depth: '#3A88A
 
 /**
  * The aurora power in the dock: a meter that fills with strong merges, and a key that lights
- * up when full. Pressing it while full arms "light up"; pressing again cancels.
+ * up when full. Pressing it while full arms "light up"; pressing again cancels. `urge` (the board
+ * is locked and this is the only way on) keeps it breathing until it is used.
  */
-export function AuroraKey({ aiming, onPress }: { aiming: boolean; onPress: () => void }) {
+export function AuroraKey({ aiming, urge = false, onPress }: { aiming: boolean; urge?: boolean; onPress: () => void }) {
   const t = useStrings();
   const reduceMotion = useReduceMotion();
   const charge = useAppStore((s) => chargeOf(s.session.board));
@@ -39,12 +40,21 @@ export function AuroraKey({ aiming, onPress }: { aiming: boolean; onPress: () =>
     wasReady.current = ready;
   }, [ready, pop, reduceMotion]);
 
+  useEffect(() => {
+    if (!urge || reduceMotion) return;
+    pop.set(withRepeat(withSequence(withTiming(1.07, { duration: 420, easing: easing.inOut }), withTiming(1, { duration: 420, easing: easing.inOut })), -1));
+    return () => {
+      cancelAnimation(pop);
+      pop.set(withTiming(1, { duration: 120 }));
+    };
+  }, [urge, pop, reduceMotion]);
+
   const fillStyle = useAnimatedStyle(() => ({ width: `${fill.get() * 100}%` }));
   const popStyle = useAnimatedStyle(() => ({ transform: [{ scale: pop.get() }] }));
   const tone = ready ? AURORA_TONE : keyTones.ink;
 
   return (
-    <Animated.View style={[styles.wrap, popStyle]}>
+    <Animated.View style={[styles.wrap, popStyle, urge && styles.urge]}>
       <Key
         label={ready ? t.aurora.readyA11y : t.aurora.a11y(charge, AURORA_MAX)}
         onPress={onPress}
@@ -74,6 +84,7 @@ export function AuroraKey({ aiming, onPress }: { aiming: boolean; onPress: () =>
 
 const styles = themed(() => StyleSheet.create({
   wrap: { flex: 1 },
+  urge: { borderRadius: 18, boxShadow: `0 0 18px ${alpha(AURORA_TONE.glow ?? colors.aurora.cyan, 0.75)}` },
   content: { gap: 6, paddingHorizontal: 10 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   label: { fontFamily: fonts.displayBold, fontSize: 11, letterSpacing: 0.6, textTransform: 'uppercase' },

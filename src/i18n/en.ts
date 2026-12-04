@@ -46,6 +46,8 @@ export const en = {
       merges > 0 ? `Moved ${dir}. ${merges} ${merges === 1 ? 'merge' : 'merges'}. Score ${score}.` : `Moved ${dir}. Score ${score}.`,
     announceBlocked: (dir: string) => `Can't move ${dir}.`,
     undoUnavailable: 'Nothing to undo',
+    stuck: 'No moves left!',
+    stuckHint: 'Tap Light up, then pick a tile to clear',
     padLabel: (dir: string) => `Move ${dir}`,
   },
   restart: {

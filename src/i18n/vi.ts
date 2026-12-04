@@ -48,6 +48,8 @@ export const vi: Strings = {
       merges > 0 ? `Đã đi ${dir}. Gộp ${merges} lần. Điểm ${score}.` : `Đã đi ${dir}. Điểm ${score}.`,
     announceBlocked: (dir) => `Không đi ${dir} được.`,
     undoUnavailable: 'Chưa có nước nào để đi lại',
+    stuck: 'Hết nước đi!',
+    stuckHint: 'Bấm Thắp sáng rồi chọn một ô để xoá',
     padLabel: (dir) => `Di chuyển ${dir}`,
   },
   restart: {

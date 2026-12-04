@@ -12,7 +12,7 @@ import { DirectionPad, GameControls, PAD_HEIGHT } from '../components/game/GameC
 import { ComboCallout, TileLadder } from '../components/game/Hud';
 import { ScoreHeader } from '../components/game/ScoreHeader';
 import { IconButton, Sticker } from '../components/primitives';
-import { dailyKeyOf, dayNumber, hasProgress, isGameOver, isNewBest, maxTile, type Direction } from '../engine';
+import { dailyKeyOf, dayNumber, hasProgress, isGameOver, isNewBest, isStuck, maxTile, type Direction } from '../engine';
 import { shareFromBoard, type ShareData } from '../presentation/share';
 import { feedback } from '../feedback/feedback';
 import { maybeAskForReview } from '../services/review';
@@ -52,6 +52,8 @@ export default function Game() {
   const overlayOpen = dialog !== null || showWin || showOver || share !== null;
   // Anything that takes over the screen also stands the aurora down.
   const armed = aiming && !overlayOpen;
+  // Locked board, full meter: swipes do nothing, so say so and point at Light up.
+  const stuck = isStuck(board) && idle && !overlayOpen;
 
   // Milestone and game-over cues fire once per occurrence, when the board has settled.
   const winCue = useRef(false);
@@ -63,6 +65,14 @@ export default function Game() {
     }
     if (!winPending) winCue.current = false;
   }, [showWin, winPending]);
+  const stuckCue = useRef<string | null>(null);
+  useEffect(() => {
+    const key = `${session.gameId}:${board.moves}`;
+    if (stuck && !armed && stuckCue.current !== key) {
+      stuckCue.current = key;
+      feedback.stuck();
+    }
+  }, [stuck, armed, session.gameId, board.moves]);
   const overCue = useRef<string | null>(null);
   useEffect(() => {
     const key = `${session.gameId}:${board.moves}`;
@@ -135,12 +145,18 @@ export default function Game() {
           }}
         />
         <ComboCallout />
+        {stuck && !armed ? (
+          <View pointerEvents="none" style={styles.stuckLayer} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+            <Sticker text={t.game.stuck} tone={keyTones.gold} rotate={-3} style={styles.stuckSticker} />
+          </View>
+        ) : null}
       </View>
       <View style={{ width: layout.boardSide, alignSelf: 'center', gap: space[2] }}>
         <GameControls
           canUndo={session.undo !== null}
           canRestart={!dayKey}
           aiming={armed}
+          stuck={stuck}
           onUndo={() => useAppStore.getState().undo()}
           onRestart={restart}
           onHelp={() => setDialog('help')}
@@ -152,6 +168,10 @@ export default function Game() {
         {armed ? (
           <Text style={[type.caption, styles.hint, styles.aim]} accessibilityLiveRegion="polite">
             {t.aurora.aim}
+          </Text>
+        ) : stuck ? (
+          <Text style={[type.caption, styles.hint, styles.stuck]} accessibilityRole="alert" accessibilityLiveRegion="assertive">
+            {`${t.game.stuck} ${t.game.stuckHint}`}
           </Text>
         ) : rival ? (
           <Text style={[type.caption, styles.hint, styles.target]}>{t.challenge.target(formatNumber(rival.score, lang))}</Text>
@@ -252,5 +272,9 @@ const styles = themed(() => StyleSheet.create({
   boardWrap: { alignItems: 'center' },
   aim: { color: colors.aurora.mint },
   target: { color: colors.aurora.champagne },
+  stuck: { color: colors.text.celebration },
+  // Straddles the board's top rim, like the combo callout.
+  stuckLayer: { position: 'absolute', left: 0, right: 0, top: -18, alignItems: 'center', zIndex: 6 },
+  stuckSticker: { alignSelf: 'center' },
   hint: { textAlign: 'center', color: colors.text.secondary, minHeight: 18, fontFamily: fonts.bold },
 }));

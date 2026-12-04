@@ -156,6 +156,9 @@ export function canMove(board: Board): boolean {
 /** No move left, and no full aurora meter to clear a tile with. */
 export const isGameOver = (board: Board) => !canMove(board) && !auroraReady(board);
 
+/** Locked, but a full aurora meter can still clear a tile: the run goes on only through it. */
+export const isStuck = (board: Board) => !canMove(board) && auroraReady(board);
+
 export function maxTile(board: Board): number {
   return board.tiles.reduce((m, t) => Math.max(m, t.value), 0);
 }

@@ -13,6 +13,7 @@ export function GameControls({
   canUndo,
   canRestart = true,
   aiming,
+  stuck = false,
   onUndo,
   onRestart,
   onHelp,
@@ -21,6 +22,8 @@ export function GameControls({
   canUndo: boolean;
   canRestart?: boolean;
   aiming: boolean;
+  /** Locked board with a full meter: point at the aurora. */
+  stuck?: boolean;
   onUndo: () => void;
   onRestart: () => void;
   onHelp: () => void;
@@ -34,7 +37,7 @@ export function GameControls({
         <IconButton icon="undo" label={canUndo ? `${t.game.undo}. ${t.game.undoReady}` : t.game.undo} onPress={onUndo} disabled={!canUndo || aiming} size={58} tone={keyTones.violet} />
         {canUndo && !aiming ? <View style={styles.pipSlot} pointerEvents="none"><View style={styles.pip} /></View> : null}
       </View>
-      <AuroraKey aiming={aiming} onPress={onAurora} />
+      <AuroraKey aiming={aiming} urge={stuck && !aiming} onPress={onAurora} />
       <IconButton icon="restart" label={t.game.restart} onPress={onRestart} disabled={!canRestart || aiming} size={58} />
       <IconButton icon="help" label={t.game.help} onPress={onHelp} disabled={aiming} size={58} />
     </View>

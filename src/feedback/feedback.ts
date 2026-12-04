@@ -87,14 +87,16 @@ export function stopAllSounds() {
   }
 }
 
-function haptic(kind: 'light' | 'success' | 'selection') {
+function haptic(kind: 'light' | 'success' | 'selection' | 'warning') {
   if (!useAppStore.getState().settings.haptics || Platform.OS === 'web') return;
   const run =
     kind === 'light'
       ? Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
       : kind === 'success'
         ? Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
-        : Haptics.selectionAsync();
+        : kind === 'warning'
+          ? Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning)
+          : Haptics.selectionAsync();
   run.catch(() => {});
 }
 
@@ -131,6 +133,11 @@ export const feedback = {
   },
   gameOver() {
     play('gameover');
+  },
+  /** No swipe works any more, but the aurora can still clear a tile. */
+  stuck() {
+    play('tap');
+    haptic('warning');
   },
   tap() {
     play('tap');

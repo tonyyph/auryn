@@ -1,9 +1,11 @@
 import {
+  AURORA_MAX,
   boardFromValues,
   boardValues,
   canMove,
   emptyCells,
   isGameOver,
+  isStuck,
   maxTile,
   move,
   newBoard,
@@ -274,6 +276,20 @@ describe('game over', () => {
     ]);
     expect(isGameOver(b)).toBe(true);
     for (const d of ['up', 'down', 'left', 'right'] as const) expect(move(b, d, seededRng(1)).changed).toBe(false);
+  });
+
+  it('a locked board with a full aurora meter is stuck, not over', () => {
+    const locked = boardFromValues([
+      [2, 4, 2, 4],
+      [4, 2, 4, 2],
+      [2, 4, 2, 4],
+      [4, 2, 4, 2],
+    ]);
+    expect(isStuck(locked)).toBe(false);
+    const charged = { ...locked, charge: AURORA_MAX };
+    expect(isStuck(charged)).toBe(true);
+    expect(isGameOver(charged)).toBe(false);
+    expect(isStuck({ ...boardFromValues([[2, 2, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]]), charge: AURORA_MAX })).toBe(false);
   });
 
   it('board with an empty cell is never game over', () => {
