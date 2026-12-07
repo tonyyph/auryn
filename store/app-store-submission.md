@@ -78,7 +78,7 @@ Ghép số · Thử thách mỗi ngày
 |---|---|---|
 | Content Rights | **No**: app không chứa, hiển thị hay truy cập nội dung bên thứ ba. Font Rowdies/Manrope dùng giấy phép SIL OFL; icon giao diện lấy từ bộ Kenney Game Icons (CC0, `assets/icons/LICENSE-kenney.txt`). Âm thanh và hình nền do repo tự sinh (`tools/generate-*.mjs`). | ✅ |
 | Privacy Policy URL (**bắt buộc**) | English: `https://auryn-app.vercel.app/privacy`. Tiếng Việt: `https://auryn-app.vercel.app/vi/privacy`. Nội dung theo **Phụ lục A**; mã nguồn ở `~/auryn-site` (Vercel, team DeepOcean, project `auryn-app`). | ✅ |
-| User Privacy Choices URL | Để trống. App không thu thập dữ liệu nên không có lựa chọn nào cho người dùng. | ✅ |
+| User Privacy Choices URL | Để trống. Chỉ có dữ liệu chẩn đoán không gắn với người dùng (mục 4), và app không có tuỳ chọn tắt. | ✅ |
 | License Agreement | Dùng EULA chuẩn của Apple. | ✍️ |
 | EU Digital Services Act: trader status | ⟨Trader / Non-trader⟩. Bắt buộc khai nếu phát hành ở EU. Nếu chọn **Trader**, Apple **hiển thị công khai** địa chỉ, email và số điện thoại của bạn trên trang app ở EU. Nếu không muốn, bỏ các nước EU khỏi phần Availability (mục 5). | ⟨…⟩ |
 | Regulated Medical Device | Không. | ✅ |
@@ -90,7 +90,7 @@ Mọi câu đều trả lời theo code hiện tại. Kết quả dự kiến: *
 | Nhóm | Câu hỏi | Trả lời |
 |---|---|---|
 | In-App Controls | Parental controls · Age assurance | No · No |
-| Capabilities | Unrestricted web access | **No**: app không có trình duyệt, không gọi mạng. |
+| Capabilities | Unrestricted web access | **No**: app không có trình duyệt hay WebView mở web tự do (chỉ gửi báo lỗi lên Expo Observe, xem mục 4). |
 | | User-generated content · Social media · Messaging/chat | No · No · No |
 | | Advertising | **No**: không có SDK quảng cáo. |
 | Mature Themes | Profanity · Horror · Alcohol/tobacco/drugs | None · None · None |
@@ -106,11 +106,28 @@ Mọi câu đều trả lời theo code hiện tại. Kết quả dự kiến: *
 
 | Câu hỏi | Trả lời | Căn cứ |
 |---|---|---|
-| Do you or your third-party partners collect data from this app? | **No, we do not collect data from this app** | Không có backend, đăng nhập, analytics, quảng cáo hay SDK gọi mạng (đã grep `src/` và dependencies). Dữ liệu ván chơi, kỷ lục và cài đặt chỉ lưu trên máy bằng AsyncStorage. |
-| Tracking | No | `PrivacyInfo.xcprivacy`: `NSPrivacyTracking = false`, `NSPrivacyCollectedDataTypes` rỗng. |
+**Cập nhật 2026-12-07.** Từ commit `74a19ec`, app gửi báo lỗi và chỉ số khởi động lên **Expo Observe** (`expo-observe`, `src/services/observe.ts`). Đây là SDK bên thứ ba, nên "Data Not Collected" không còn đúng.
+
+Căn cứ:
+- Apple: "identify all of the data you or your third-party partners collect"; crash tự động không thoả điều kiện optional disclosure. Nguồn: https://developer.apple.com/app-store/app-privacy-details/
+- Expo: https://docs.expo.dev/eas/observe/reference/store-privacy-declarations.md
+
+| Câu hỏi | Trả lời | Căn cứ |
+|---|---|---|
+| Do you or your third-party partners collect data from this app? | **Yes, we collect data from this app** | Expo Observe gửi lỗi JS chưa xử lý, crash native, lỗi do app tự báo (`reportError`) và chỉ số TTR/TTI/thời gian khởi động. Mỗi lần gửi kèm thêm: một client ID ngẫu nhiên theo lượt cài, session ID, model máy, phiên bản OS, ngôn ngữ máy, phiên bản app, và địa chỉ IP (ở tầng mạng). Dữ liệu ván chơi, kỷ lục và cài đặt vẫn chỉ lưu trên máy (AsyncStorage). |
+| **Diagnostics → Crash Data** | App Functionality · Not linked · No tracking | Crash native và lỗi JS |
+| **Diagnostics → Performance Data** | App Functionality · Not linked · No tracking | TTR, TTI, thời gian khởi động |
+| **Diagnostics → Other Diagnostic Data** | App Functionality · Not linked · No tracking | Thông tin thiết bị và app đi kèm mỗi bản ghi |
+| **Identifiers → Device ID** | App Functionality, Analytics · Not linked · No tracking | Client ID ngẫu nhiên theo lượt cài, không phải IDFA/IDFV. Privacy manifest của `expo-observe` khai mục này |
+| **Location → Coarse Location** | Analytics · Not linked · No tracking | Expo khuyến nghị khai vì vị trí ước từ IP; manifest của package **không** khai mục này |
+| Product Interaction | **Không khai** | App không dùng navigation integration hay `logEvent` (đã grep `src/`) |
+| Tracking | No | Không ghép với dữ liệu bên thứ ba cho quảng cáo. Expo nói không dùng dữ liệu Observe cho quảng cáo và không chia sẻ với data broker |
+| Game Center | Không khai | Apple: "You are not responsible for disclosing data collected by Apple." Game Center là tuỳ chọn; app chỉ gửi điểm lên leaderboard `auryn.best` / `auryn.daily` qua framework của Apple |
 | Microphone | Không xin quyền | `app.json`: `microphonePermission: false`; Android chặn `RECORD_AUDIO`. |
 
-**Lưu ý:** nếu sau này thêm Sentry, analytics, Game Center hay iCloud, phải khai lại mục này.
+Privacy manifest trong app: `expo-observe` có sẵn `PrivacyInfo.xcprivacy` (Crash, Performance, Other Diagnostic, Device ID, Product Interaction), được gộp vào app khi build. Coarse Location chỉ cần khai trong App Store Connect.
+
+**Lưu ý:** nếu sau này bật navigation integration, `logEvent`, network trace, hoặc thêm analytics/iCloud, phải khai lại mục này.
 
 ## 5. Giá và phát hành
 
@@ -322,7 +339,8 @@ All data stays on the device (AsyncStorage). The app requests no permissions.
 - [ ] Đã xác nhận đường dẫn dev `/dev` **không hoạt động** trong bản production (nó tự chuyển về Home khi `__DEV__` là false).
 - [ ] Đã upload đủ 8 ảnh × 2 ngôn ngữ cho iPhone 6.9" và iPad 13", đúng thứ tự 01→08.
 - [ ] App Preview: đã đặt poster frame (mục 7).
-- [ ] Age rating ra 4+; App Privacy là "Data Not Collected".
+- [ ] Age rating ra 4+; App Privacy khai theo mục 4 (Diagnostics, Device ID, Coarse Location; Not linked; No tracking).
+- [ ] Trang Privacy Policy đang chạy đã cập nhật theo Phụ lục A (bản cũ ghi "Data we collect: none").
 - [ ] DSA trader status đã khai, hoặc đã bỏ EU khỏi Availability.
 - [ ] Đã chọn build ở phần "Build" của version 1.0.0.
 - [ ] Release: Manual.
@@ -337,15 +355,24 @@ Last updated: ⟨date⟩
 
 Auryn is a single-player puzzle game made by ⟨your name or company⟩.
 
-Data we collect: none. Auryn does not collect, store on any server, share or sell personal
-information. The app has no account, no analytics, no advertising and makes no network requests.
+Data we collect: Auryn has no account, no advertising and no analytics about how you play.
+To fix bugs, the app sends crash and error reports and app performance measurements (such as
+launch time) to our error-reporting provider, Expo (Expo Observe). Each report includes a random
+identifier for this installation (not your name, Apple ID or advertising identifier), your device
+model, OS version and language, the app version, and your IP address as part of the network
+request. We use this only to keep the app working. It is not linked to you, not used for
+advertising, and not sold or shared with data brokers. Expo keeps these records for about 90 days.
+
+Game Center (optional): if you sign in to Game Center, your scores are sent to Apple to show on
+leaderboards. Apple handles that data under its own privacy policy.
 
 Data on your device: your current game, statistics and settings are saved only on your device
 so you can continue later. Deleting the app removes them.
 
 Permissions: Auryn does not request access to your camera, microphone, location, contacts or photos.
 
-Children: the app is suitable for all ages and collects no data from anyone, including children.
+Children: the app is suitable for all ages. It collects no personal information from anyone,
+including children; only the crash and performance reports described above.
 
 Changes: if this ever changes, we will update this page and the App Store privacy details first.
 
