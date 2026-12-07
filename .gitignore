@@ -42,3 +42,7 @@ yarn-error.*
 
 # Launch recordings from simulator QA (large; kept locally)
 design/brand/recordings/
+
+# Local mobile asset tooling and generated deliverables
+/.claude/skills/mobile-asset-studio/
+/Auryn_mobile_assets/
