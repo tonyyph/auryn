@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024"><defs><filter id="sunset-shadow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="20"/></filter></defs><ellipse cx="519.3295454545455" cy="748.9886363636363" rx="207.67045454545456" ry="21.988636363636367" fill="#000" opacity="0.42" filter="url(#sunset-shadow)"/><g transform="translate(267.68181818181813 267.68181818181813) scale(1.2215909090909092)">
+    <defs>
+      <linearGradient id="sunset-fb" x1="0" y1="0" x2="0.35" y2="1"><stop offset="0" stop-color="#FFC2E0"/><stop offset="1" stop-color="#FF6FA8"/></linearGradient>
+      <linearGradient id="sunset-ff" x1="0" y1="0" x2="0.35" y2="1"><stop offset="0" stop-color="#FFE680"/><stop offset="1" stop-color="#FFB020"/></linearGradient>
+      <linearGradient id="sunset-sh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.36"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+      <radialGradient id="sunset-lg" cx="0.5" cy="0.5" r="0.75"><stop offset="0" stop-color="#FFFFFF"/><stop offset="0.6" stop-color="#FFFBEF"/><stop offset="1" stop-color="#FFE066" stop-opacity="0.9"/></radialGradient>
+      <filter id="sunset-glow" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="14"/></filter>
+      <filter id="sunset-spark" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="5"/></filter>
+      <!-- The front face, inset by half the outline: light never covers the ink edge. -->
+      <clipPath id="sunset-clipF"><rect x="30" y="142" width="216" height="216" rx="54"/></clipPath>
+    </defs>
+    <rect x="148" y="36" width="228" height="228" rx="60" fill="#9E2A60" stroke="#2A0B33" stroke-width="12" stroke-linejoin="round"/>
+    <rect x="148" y="12" width="228" height="228" rx="60" fill="url(#sunset-fb)" stroke="#2A0B33" stroke-width="12" stroke-linejoin="round"/>
+    
+    <rect x="178" y="28" width="168" height="40" rx="20" fill="url(#sunset-sh)"/>
+    <rect x="24" y="160" width="228" height="228" rx="60" fill="#A85A00" stroke="#2A0B33" stroke-width="12" stroke-linejoin="round"/>
+    <rect x="24" y="136" width="228" height="228" rx="60" fill="url(#sunset-ff)" stroke="#2A0B33" stroke-width="12" stroke-linejoin="round"/>
+    
+    <rect x="54" y="152" width="168" height="40" rx="20" fill="url(#sunset-sh)"/>
+    <g filter="url(#sunset-glow)" opacity="0.8"><g clip-path="url(#sunset-clipF)"><rect x="148" y="12" width="228" height="228" rx="60" fill="#FFE066" /></g></g>
+    <g clip-path="url(#sunset-clipF)"><rect x="148" y="12" width="228" height="228" rx="60" fill="url(#sunset-lg)" /></g></g></svg>

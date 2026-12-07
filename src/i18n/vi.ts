@@ -137,6 +137,9 @@ export const vi: Strings = {
     controls: 'ÂM THANH & ĐIỀU KHIỂN',
     more: 'KHÁC',
     themeA11y: (name, selected) => `Giao diện ${name}${selected ? ', đang chọn' : ''}`,
+    iconNoticeTitle: 'Icon cũng đổi theo',
+    iconNoticeBody: (name) => `Mỗi giao diện có icon riêng. Chuyển sang ${name} sẽ đổi luôn icon Auryn trên màn hình chính. Máy có thể hiện một thông báo ngắn khi icon đổi.`,
+    iconNoticeConfirm: 'Đổi giao diện',
     themes: {
       arcade: { name: 'Arcade', body: 'Viền đậm, màu tươi' },
       aurora: { name: 'Cực quang', body: 'Trời đêm, êm dịu' },

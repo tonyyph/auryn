@@ -133,9 +133,14 @@ describe('schema', () => {
   });
 
   it('onboarding from before the reminder and review marks keeps its hint count', () => {
-    expect(parseOnboarding({ hintMoves: 2 })).toEqual({ hintMoves: 2, reminderAsked: false, reviewAskedAt: 0 });
-    expect(parseOnboarding({ hintMoves: 3, reminderAsked: true, reviewAskedAt: 1700000000000 })).toEqual({ hintMoves: 3, reminderAsked: true, reviewAskedAt: 1700000000000 });
-    expect(parseOnboarding('x')).toEqual({ hintMoves: 0, reminderAsked: false, reviewAskedAt: 0 });
+    expect(parseOnboarding({ hintMoves: 2 })).toEqual({ hintMoves: 2, reminderAsked: false, reviewAskedAt: 0, iconNoticeShown: false });
+    expect(parseOnboarding({ hintMoves: 3, reminderAsked: true, reviewAskedAt: 1700000000000 })).toEqual({ hintMoves: 3, reminderAsked: true, reviewAskedAt: 1700000000000, iconNoticeShown: false });
+    expect(parseOnboarding('x')).toEqual({ hintMoves: 0, reminderAsked: false, reviewAskedAt: 0, iconNoticeShown: false });
+  });
+
+  it('the theme icon notice, once shown, stays shown', () => {
+    expect(parseOnboarding({ hintMoves: 0, iconNoticeShown: true }).iconNoticeShown).toBe(true);
+    expect(parseOnboarding({ hintMoves: 0, iconNoticeShown: 'yes' }).iconNoticeShown).toBe(false);
   });
 
   it('daily totals are backfilled from the last result in older saves', () => {

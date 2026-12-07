@@ -128,9 +128,11 @@ export interface Onboarding {
   reminderAsked: boolean;
   /** When the store review prompt was last requested (epoch ms), 0 for never. */
   reviewAskedAt: number;
+  /** The one-time notice that the app icon follows the theme has been shown. */
+  iconNoticeShown: boolean;
 }
 
-export const emptyOnboarding = (): Onboarding => ({ hintMoves: 0, reminderAsked: false, reviewAskedAt: 0 });
+export const emptyOnboarding = (): Onboarding => ({ hintMoves: 0, reminderAsked: false, reviewAskedAt: 0, iconNoticeShown: false });
 
 export function parseOnboarding(x: unknown): Onboarding {
   if (!isObj(x)) return emptyOnboarding();
@@ -138,6 +140,7 @@ export function parseOnboarding(x: unknown): Onboarding {
     hintMoves: isNat(x.hintMoves) ? x.hintMoves : 0,
     reminderAsked: x.reminderAsked === true,
     reviewAskedAt: isNat(x.reviewAskedAt) ? x.reviewAskedAt : 0,
+    iconNoticeShown: x.iconNoticeShown === true,
   };
 }
 

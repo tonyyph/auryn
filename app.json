@@ -23,7 +23,7 @@
     "android": {
       "package": "com.auryn.numbers",
       "adaptiveIcon": {
-        "backgroundColor": "#070B16",
+        "backgroundColor": "#24307F",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -74,7 +74,22 @@
           "enableRemoteNotifications": false
         }
       ],
-      "expo-observe"
+      "expo-observe",
+      [
+        "expo-alternate-app-icons",
+        [
+          {
+            "name": "Aurora",
+            "ios": "./assets/app-icons/aurora.png",
+            "android": { "foregroundImage": "./assets/app-icons/aurora-foreground.png", "backgroundColor": "#090F20" }
+          },
+          {
+            "name": "Sunset",
+            "ios": "./assets/app-icons/sunset.png",
+            "android": { "foregroundImage": "./assets/app-icons/sunset-foreground.png", "backgroundColor": "#C93F8E" }
+          }
+        ]
+      ]
     ],
     "scheme": "auryn",
     "backgroundColor": "#070B16",

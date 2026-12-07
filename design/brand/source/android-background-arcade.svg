@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+    <defs>
+      <linearGradient id="arcade-sky" x1="0" y1="0" x2="0.25" y2="1"><stop offset="0" stop-color="#3B2394"/><stop offset="0.55" stop-color="#24307F"/><stop offset="1" stop-color="#141C52"/></linearGradient>
+      
+      <radialGradient id="arcade-lift" cx="0.5" cy="0.47" r="0.5"><stop offset="0" stop-color="#fff" stop-opacity="0.16"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+      <filter id="arcade-soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="70"/></filter>
+      <filter id="arcade-shadow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="26"/></filter>
+    </defs>
+    <rect width="1024" height="1024" fill="url(#arcade-sky)"/>
+    
+    <circle cx="512" cy="482" r="470" fill="url(#arcade-lift)"/></svg>

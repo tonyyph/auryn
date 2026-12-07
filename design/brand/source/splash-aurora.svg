@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400">
+    <defs>
+      <linearGradient id="aurora-fb" x1="0" y1="0" x2="0.35" y2="1"><stop offset="0" stop-color="#D6C6FA"/><stop offset="1" stop-color="#9272E8"/></linearGradient>
+      <linearGradient id="aurora-ff" x1="0" y1="0" x2="0.35" y2="1"><stop offset="0" stop-color="#B4FAE7"/><stop offset="1" stop-color="#35D8AC"/></linearGradient>
+      <linearGradient id="aurora-sh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+      <radialGradient id="aurora-lg" cx="0.5" cy="0.5" r="0.75"><stop offset="0" stop-color="#FFFFFF"/><stop offset="0.6" stop-color="#F2FFFA"/><stop offset="1" stop-color="#91F4DA" stop-opacity="0.9"/></radialGradient>
+      <filter id="aurora-glow" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="14"/></filter>
+      <filter id="aurora-spark" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="5"/></filter>
+      <!-- The front face, inset by half the outline: light never covers the ink edge. -->
+      <clipPath id="aurora-clipF"><rect x="24" y="136" width="228" height="228" rx="60"/></clipPath>
+    </defs>
+    <rect x="148" y="22" width="228" height="228" rx="60" fill="#4B3A8E" />
+    <rect x="148" y="12" width="228" height="228" rx="60" fill="url(#aurora-fb)" />
+    <rect x="149.5" y="13.5" width="225" height="225" rx="58.5" fill="none" stroke="#fff" stroke-opacity="0.28" stroke-width="3"/>
+    <rect x="178" y="28" width="168" height="40" rx="20" fill="url(#aurora-sh)"/>
+    <rect x="24" y="146" width="228" height="228" rx="60" fill="#1C7F69" />
+    <rect x="24" y="136" width="228" height="228" rx="60" fill="url(#aurora-ff)" />
+    <rect x="25.5" y="137.5" width="225" height="225" rx="58.5" fill="none" stroke="#fff" stroke-opacity="0.28" stroke-width="3"/>
+    <rect x="54" y="152" width="168" height="40" rx="20" fill="url(#aurora-sh)"/>
+    <g filter="url(#aurora-glow)" opacity="0.8"><g clip-path="url(#aurora-clipF)"><rect x="148" y="12" width="228" height="228" rx="60" fill="#91F4DA" /></g></g>
+    <g clip-path="url(#aurora-clipF)"><rect x="148" y="12" width="228" height="228" rx="60" fill="url(#aurora-lg)" /></g></svg>

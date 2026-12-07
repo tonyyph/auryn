@@ -135,6 +135,9 @@ export const en = {
     controls: 'SOUND & CONTROLS',
     more: 'MORE',
     themeA11y: (name: string, selected: boolean) => `${name} theme${selected ? ', selected' : ''}`,
+    iconNoticeTitle: 'Your icon changes too',
+    iconNoticeBody: (name: string) => `Each theme has its own app icon. Switching to ${name} also changes Auryn's icon on your Home Screen. Your phone may show a short notice when it does.`,
+    iconNoticeConfirm: 'Switch theme',
     themes: {
       arcade: { name: 'Arcade', body: 'Bold outlines, bright keys' },
       aurora: { name: 'Aurora', body: 'Night sky, soft and calm' },

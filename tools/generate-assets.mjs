@@ -1,10 +1,12 @@
 // Generates Auryn's raster assets from SVG with @resvg/resvg-js:
-// app icon, Android adaptive layers, splash mark, favicon, and the pre-blurred aurora
+// theme app icons, Android adaptive layers, splash marks, favicon, and the pre-blurred aurora
 // layers the app animates with cheap transforms. All artwork is original geometry.
 // Re-run with `pnpm assets`.
 import { Resvg } from '@resvg/resvg-js';
 import fs from 'node:fs';
 import path from 'node:path';
+import zlib from 'node:zlib';
+import { adaptiveBackgroundSvg, adaptiveForegroundSvg, iconSvg, monochromeSvg, splashMarkSvg, THEMES } from './brand.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const A = path.join(ROOT, 'assets');
@@ -29,53 +31,85 @@ const C = {
   champagne: '#F1DDAF',
 };
 
-// ---------- Brand mark: two offset rounded squares, a slit of light where they overlap ----------
-function mark({ x = 0, y = 0, s = 1, mono = false } = {}) {
-  const fillA = mono ? '#fff' : 'url(#mA)';
-  const fillB = mono ? '#fff' : 'url(#mB)';
-  return `
-  <g transform="translate(${x} ${y}) scale(${s})">
-    <defs>
-      <linearGradient id="mA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${C.mint}"/><stop offset="1" stop-color="${C.emerald}"/></linearGradient>
-      <linearGradient id="mB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#D7C8FF"/><stop offset="1" stop-color="${C.violet}"/></linearGradient>
-      <filter id="slitGlow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="9"/></filter>
-    </defs>
-    <rect x="0" y="120" width="240" height="240" rx="64" fill="${fillA}" ${mono ? '' : 'opacity="0.96"'}/>
-    <rect x="140" y="0" width="240" height="240" rx="64" fill="${fillB}" ${mono ? 'opacity="0.55"' : ''}/>
-    ${mono ? '' : `<rect x="140" y="120" width="100" height="120" fill="#F4FFFB" opacity="0.55" filter="url(#slitGlow)"/>`}
-    <rect x="140" y="120" width="100" height="120" fill="${mono ? '#fff' : '#E9FFF8'}"/>
-    ${mono ? '' : `<rect x="64" y="121.5" width="76" height="3" rx="1.5" fill="#fff" opacity="0.55"/><rect x="200" y="1.5" width="120" height="3" rx="1.5" fill="#fff" opacity="0.6"/>`}
-  </g>`;
+// ---------- Brand: icons, Android layers, splash marks (geometry and materials in brand.mjs) ----------
+// "Merge into light": the same two tiles in every theme; only the material changes.
+// Previews and vector sources: `node tools/brand-sheets.mjs` → design/brand/.
+
+/** Opaque icons: resvg always writes RGBA, so drop the channel and write RGB with an sRGB chunk. */
+function renderOpaque(svg, file, width) {
+  const img = new Resvg(svg, { fitTo: { mode: 'width', value: width }, background: '#000000' }).render();
+  const { width: w, height: h, pixels } = img;
+  const raw = Buffer.alloc((w * 3 + 1) * h);
+  for (let y = 0; y < h; y++) {
+    raw[y * (w * 3 + 1)] = 0; // filter: none
+    for (let x = 0; x < w; x++) {
+      const i = (y * w + x) * 4, o = y * (w * 3 + 1) + 1 + x * 3;
+      raw[o] = pixels[i];
+      raw[o + 1] = pixels[i + 1];
+      raw[o + 2] = pixels[i + 2];
+    }
+  }
+  const crcTable = Array.from({ length: 256 }, (_, n) => {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    return c >>> 0;
+  });
+  const crc = (buf) => {
+    let c = 0xffffffff;
+    for (const b of buf) c = crcTable[(c ^ b) & 0xff] ^ (c >>> 8);
+    return (c ^ 0xffffffff) >>> 0;
+  };
+  const chunk = (type, data) => {
+    const len = Buffer.alloc(4);
+    len.writeUInt32BE(data.length);
+    const body = Buffer.concat([Buffer.from(type, 'ascii'), data]);
+    const sum = Buffer.alloc(4);
+    sum.writeUInt32BE(crc(body));
+    return Buffer.concat([len, body, sum]);
+  };
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(w, 0);
+  ihdr.writeUInt32BE(h, 4);
+  ihdr[8] = 8; // bit depth
+  ihdr[9] = 2; // colour type: RGB
+  const out = Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    chunk('IHDR', ihdr),
+    chunk('sRGB', Buffer.from([0])), // perceptual
+    chunk('IDAT', zlib.deflateSync(raw, { level: 9 })),
+    chunk('IEND', Buffer.alloc(0)),
+  ]);
+  fs.writeFileSync(path.join(A, file), out);
+  console.log('wrote', file, `${(out.length / 1024).toFixed(0)} KB (RGB)`);
 }
-// Mark bounding box is 380 × 360.
 
-function skyDefs() {
-  return `
-    <linearGradient id="sky" x1="0" y1="0" x2="0.3" y2="1"><stop offset="0" stop-color="#0F1A33"/><stop offset="0.55" stop-color="${C.deep}"/><stop offset="1" stop-color="${C.base}"/></linearGradient>
-    <linearGradient id="ribbon" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${C.emerald}"/><stop offset="1" stop-color="${C.cyan}"/></linearGradient>
-    <linearGradient id="ribbon2" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${C.violet}"/><stop offset="1" stop-color="${C.lavender}"/></linearGradient>
-    <filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="60"/></filter>
-    <filter id="softer" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="28"/></filter>`;
+fs.mkdirSync(path.join(A, 'app-icons'), { recursive: true });
+fs.mkdirSync(path.join(A, 'splash'), { recursive: true });
+
+// App icons: Arcade (the default theme) is the primary; Aurora and Sunset are alternates
+// (expo-alternate-app-icons, switched by src/services/appIcon.ts).
+renderOpaque(iconSvg(THEMES.arcade), 'icon.png', 1024);
+for (const id of ['arcade', 'aurora', 'sunset']) renderOpaque(iconSvg(THEMES[id]), `app-icons/${id}.png`, 1024);
+renderOpaque(iconSvg(THEMES.arcade), 'favicon.png', 64);
+
+// Android adaptive: the primary has a sky image behind its own safe-zone foreground; the
+// alternates take a foreground and a flat colour (all the plugin supports). Monochrome is a
+// pure silhouette for themed icons.
+render(adaptiveBackgroundSvg(THEMES.arcade), 'android-icon-background.png', 1024);
+render(adaptiveForegroundSvg(THEMES.arcade), 'android-icon-foreground.png', 1024);
+render(adaptiveForegroundSvg(THEMES.aurora), 'app-icons/aurora-foreground.png', 1024);
+render(adaptiveForegroundSvg(THEMES.sunset), 'app-icons/sunset-foreground.png', 1024);
+render(monochromeSvg(), 'android-icon-monochrome.png', 1024);
+
+// Splash. Native (fixed in the binary, theme-neutral): the Aurora mark on the night base.
+// In-app (LaunchSplash): per theme, the whole mark and its three layers, all in the same
+// 400-unit box, so the native image hands over and the layers move without a jump.
+render(splashMarkSvg(THEMES.aurora), 'splash-icon.png', 1024);
+for (const id of ['arcade', 'aurora', 'sunset']) {
+  const t = THEMES[id];
+  render(splashMarkSvg(t), `splash/${id}.png`, 1024);
+  for (const part of ['back', 'front', 'light']) render(splashMarkSvg(t, { parts: [part], id: `${id}-${part}` }), `splash/${id}-${part}.png`, 1024);
 }
-
-// ---------- App icon ----------
-const iconBg = `
-  <rect width="1024" height="1024" fill="url(#sky)"/>
-  <path d="M -120 420 C 220 180, 560 520, 1150 160" stroke="url(#ribbon)" stroke-width="230" fill="none" opacity="0.42" filter="url(#soft)"/>
-  <path d="M -80 400 C 240 200, 560 500, 1100 190" stroke="${C.mint}" stroke-width="50" fill="none" opacity="0.22" filter="url(#softer)"/>
-  <path d="M -100 980 C 300 820, 640 1060, 1150 860" stroke="url(#ribbon2)" stroke-width="260" fill="none" opacity="0.3" filter="url(#soft)"/>`;
-
-render(
-  `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024"><defs>${skyDefs()}</defs>${iconBg}${mark({ x: 512 - 190 * 1.18, y: 512 - 180 * 1.18, s: 1.18 })}</svg>`,
-  'icon.png',
-  1024,
-);
-render(`<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024"><defs>${skyDefs()}</defs>${iconBg}</svg>`, 'android-icon-background.png', 1024);
-// Adaptive foreground: keep the mark inside the 66% safe zone.
-render(`<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">${mark({ x: 512 - 190 * 0.95, y: 512 - 180 * 0.95, s: 0.95 })}</svg>`, 'android-icon-foreground.png', 1024);
-render(`<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">${mark({ x: 512 - 190 * 0.95, y: 512 - 180 * 0.95, s: 0.95, mono: true })}</svg>`, 'android-icon-monochrome.png', 1024);
-render(`<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400">${mark({ x: 10, y: 20 })}</svg>`, 'splash-icon.png', 400);
-render(`<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024"><defs>${skyDefs()}</defs>${iconBg}${mark({ x: 512 - 190 * 1.5, y: 512 - 180 * 1.5, s: 1.5 })}</svg>`, 'favicon.png', 64);
 
 // ---------- Aurora layers (transparent PNGs, animated in-app with transforms) ----------
 // Canvas 1000 × 2000 (portrait); the app scales it to cover the screen with a little overscan.

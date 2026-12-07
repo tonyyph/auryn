@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+    <defs>
+      <mask id="m"><rect width="400" height="400" fill="#000"/>
+        <rect x="148" y="12" width="228" height="228" rx="60" fill="#fff"/>
+        <rect x="24" y="136" width="228" height="228" rx="60" fill="#000" stroke="#000" stroke-width="44"/>
+        <rect x="24" y="136" width="228" height="228" rx="60" fill="#fff"/>
+      </mask>
+    </defs>
+    <g transform="translate(267.68181818181813 267.68181818181813) scale(1.2215909090909092)"><rect width="400" height="400" fill="#fff" mask="url(#m)"/></g>
+  </svg>

@@ -8,6 +8,7 @@ import { Icon, type IconName } from '../components/Icon';
 import { dropText, Key, KeyLabel, SecondaryButton, Surface } from '../components/primitives';
 import { ScreenShell } from '../components/ScreenShell';
 import { feedback } from '../feedback/feedback';
+import { applyThemeIcon, themeIconsSupported } from '../services/appIcon';
 import { enableReminders, remindersSupported } from '../services/reminders';
 import { useStrings } from '../i18n';
 import type { Language } from '../persistence/schema';
@@ -27,6 +28,13 @@ export default function Settings() {
   const systemReduce = useEnvironment((s) => s.systemReduceMotion);
   const [confirmReset, setConfirmReset] = useState(false);
   const [howTo, setHowTo] = useState(false);
+  // A theme waiting on the one-time "the icon changes too" notice.
+  const [pendingTheme, setPendingTheme] = useState<SkinId | null>(null);
+
+  const switchTheme = (id: SkinId) => {
+    update({ theme: id });
+    applyThemeIcon(id).catch(() => {});
+  };
 
   return (
     <>
@@ -36,7 +44,15 @@ export default function Settings() {
             value={settings.theme}
             onChange={(id) => {
               feedback.tap();
-              update({ theme: id });
+              if (id === settings.theme) return;
+              // The first change explains, once, that the icon follows the theme.
+              const { onboarding, updateOnboarding } = useAppStore.getState();
+              if (themeIconsSupported && !onboarding.iconNoticeShown) {
+                updateOnboarding({ iconNoticeShown: true });
+                setPendingTheme(id);
+                return;
+              }
+              switchTheme(id);
             }}
           />
         </Section>
@@ -95,6 +111,20 @@ export default function Settings() {
         </View>
       </ScreenShell>
 
+      {pendingTheme ? (
+        <ConfirmDialog
+          title={t.settings.iconNoticeTitle}
+          body={t.settings.iconNoticeBody(t.settings.themes[pendingTheme].name)}
+          confirm={t.settings.iconNoticeConfirm}
+          cancel={t.settings.cancel}
+          onCancel={() => setPendingTheme(null)}
+          onConfirm={() => {
+            const id = pendingTheme;
+            setPendingTheme(null);
+            switchTheme(id);
+          }}
+        />
+      ) : null}
       {confirmReset ? (
         <ConfirmDialog
           title={t.settings.resetTitle}

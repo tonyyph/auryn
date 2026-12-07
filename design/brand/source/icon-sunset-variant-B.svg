@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+    <defs>
+      <linearGradient id="sunset-sky" x1="0" y1="0" x2="0.25" y2="1"><stop offset="0" stop-color="#FF8A5B"/><stop offset="0.55" stop-color="#C93F8E"/><stop offset="1" stop-color="#3E176E"/></linearGradient>
+      
+      <radialGradient id="sunset-lift" cx="0.5" cy="0.47" r="0.5"><stop offset="0" stop-color="#fff" stop-opacity="0.14"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+      <filter id="sunset-soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="70"/></filter>
+      <filter id="sunset-shadow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="26"/></filter>
+    </defs>
+    <rect width="1024" height="1024" fill="url(#sunset-sky)"/>
+    
+    <circle cx="512" cy="482" r="470" fill="url(#sunset-lift)"/><ellipse cx="523.1647727272727" cy="872.9943181818182" rx="316.33522727272725" ry="33.49431818181818" fill="#000" opacity="0.42" filter="url(#sunset-shadow)"/><g transform="translate(139.84090909090907 139.84090909090907) scale(1.8607954545454546)">
+    <defs>
+      <linearGradient id="sunset-fb" x1="0" y1="0" x2="0.35" y2="1"><stop offset="0" stop-color="#FFC2E0"/><stop offset="1" stop-color="#FF6FA8"/></linearGradient>
+      <linearGradient id="sunset-ff" x1="0" y1="0" x2="0.35" y2="1"><stop offset="0" stop-color="#FFE680"/><stop offset="1" stop-color="#FFB020"/></linearGradient>
+      <linearGradient id="sunset-sh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.36"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+      <radialGradient id="sunset-lg" cx="0.5" cy="0.5" r="0.75"><stop offset="0" stop-color="#FFFFFF"/><stop offset="0.6" stop-color="#FFFBEF"/><stop offset="1" stop-color="#FFE066" stop-opacity="0.9"/></radialGradient>
+      <filter id="sunset-glow" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="14"/></filter>
+      <filter id="sunset-spark" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="5"/></filter>
+      <!-- The front face, inset by half the outline: light never covers the ink edge. -->
+      <clipPath id="sunset-clipF"><rect x="30" y="142" width="216" height="216" rx="54"/></clipPath>
+    </defs>
+    <rect x="148" y="36" width="228" height="228" rx="60" fill="#9E2A60" stroke="#2A0B33" stroke-width="12" stroke-linejoin="round"/>
+    <rect x="148" y="12" width="228" height="228" rx="60" fill="url(#sunset-fb)" stroke="#2A0B33" stroke-width="12" stroke-linejoin="round"/>
+    
+    <rect x="178" y="28" width="168" height="40" rx="20" fill="url(#sunset-sh)"/>
+    <rect x="24" y="160" width="228" height="228" rx="60" fill="#A85A00" stroke="#2A0B33" stroke-width="12" stroke-linejoin="round"/>
+    <rect x="24" y="136" width="228" height="228" rx="60" fill="url(#sunset-ff)" stroke="#2A0B33" stroke-width="12" stroke-linejoin="round"/>
+    
+    <rect x="54" y="152" width="168" height="40" rx="20" fill="url(#sunset-sh)"/>
+    <g clip-path="url(#sunset-clipF)"><rect x="148" y="12" width="228" height="228" rx="60" fill="#fff" opacity="0.38"/></g>
+    <path d="M 200 123.52 Q 212.89600000000002 175.10399999999998 264.48 188 Q 212.89600000000002 200.89600000000002 200 252.48000000000002 Q 187.10399999999998 200.89600000000002 135.51999999999998 188 Q 187.10399999999998 175.10399999999998 200 123.52 Z" fill="#FFE066" opacity="0.9" filter="url(#sunset-spark)"/>
+    <path d="M 200 140.16 Q 209.568 178.432 247.84 188 Q 209.568 197.568 200 235.84 Q 190.432 197.568 152.16 188 Q 190.432 178.432 200 140.16 Z" fill="#FFFBEF"/></g></svg>

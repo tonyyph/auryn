@@ -9,6 +9,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuroraBackground } from '../components/AuroraBackground';
 import { CrashScreen } from '../components/CrashScreen';
+import { LaunchSplash } from '../components/LaunchSplash';
 import { ScreenFade } from '../components/ScreenFade';
 import { initFeedback, stopAllSounds } from '../feedback/feedback';
 import { startGameCenter } from '../services/gameCenter';
@@ -45,6 +46,9 @@ export default function RootLayout() {
   });
   const hydrated = useAppStore((s) => s.hydrated);
   const [hydrateFailed, setHydrateFailed] = useState(false);
+  // The themed launch screen plays once per cold start, over the first screen.
+  const [launching, setLaunching] = useState(true);
+  const endLaunch = useCallback(() => setLaunching(false), []);
   const reduceMotion = useReduceMotion();
   const pathname = usePathname();
   // The skin is applied before anything below renders; screens remount under the new one.
@@ -72,10 +76,10 @@ export default function RootLayout() {
   useEnvironmentListeners(onBackground);
 
   // Local data loads in a few ms; keep the native splash up instead of flashing a spinner.
+  // LaunchSplash takes over from it once the saved theme is known, and hides it.
   const ready = (fontsLoaded || !!fontError) && (hydrated || hydrateFailed);
   useEffect(() => {
     if (!ready) return;
-    SplashScreen.hideAsync().catch(() => {});
     // After the saved records are loaded, so the first submission is the real best.
     markInteractive();
     if (hydrated) {
@@ -123,6 +127,7 @@ export default function RootLayout() {
         ) : (
           <View style={styles.root} />
         )}
+        {ready && launching ? <LaunchSplash reduceMotion={reduceMotion} onDone={endLaunch} /> : null}
         </ThemeProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>

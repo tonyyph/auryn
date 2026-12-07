@@ -26,6 +26,13 @@ skin at render time, stylesheets that use them are built per skin with `themed()
 layout remounts each screen in place on a change, keeping navigation. Saved in settings
 (`theme`); unknown values fall back to Arcade. Dev: `auryn://dev?theme=aurora`.
 
+**Theme icons and launch screen.**
+- **App icon.** Each theme has its own app icon (`assets/app-icons/`). Arcade is the primary icon. Aurora and Sunset are alternates declared for `expo-alternate-app-icons` in `app.json`.
+- **When the icon changes.** Picking a theme in Settings also switches the icon (`src/services/appIcon.ts`). It never happens on launch, because iOS shows its own notice on every change.
+- **One-time notice.** The first theme change shows a popup, once only (`onboarding.iconNoticeShown`), saying the icon will follow.
+- **Launch screen.** The native splash is fixed in the binary, so it stays neutral. `src/components/LaunchSplash.tsx` starts as an exact copy of it, then shifts to the theme's sky and mark and fades into the app.
+- **Dev deep link.** `?theme=` changes the theme only, not the icon.
+
 **Daily challenge.** One board per calendar day, the same for everyone: the starting board
 comes from the day's seed and the tile after move N from (day, N), so equal play gives equal
 boards (`src/engine/daily.ts`). One run a day, no undo, a 🔥 streak for consecutive days. The
@@ -97,7 +104,7 @@ pnpm start          # Metro; press i / a, or scan with Expo Go 58
 pnpm ios            # build and run iOS locally; requires Xcode and CocoaPods
 pnpm android        # expo start --android
 pnpm web            # browser build (arrow keys work there)
-pnpm assets         # regenerate icon, splash and aurora layers (tools/generate-assets.mjs)
+pnpm assets         # regenerate the theme icons, splash marks and aurora layers (tools/generate-assets.mjs)
 pnpm sounds         # regenerate the sound effects (tools/generate-sounds.mjs)
 ```
 
